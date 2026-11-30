@@ -1,0 +1,138 @@
+/**
+ * Consultas de estatística. Tudo é calculado na hora a partir das tabelas
+ * `sessions` e `readings`; não guardamos totais prontos.
+ *
+ * O dia de cada sessão é o dia LOCAL de quem leu: o horário em UTC é ajustado
+ * pela coluna `utc_offset_min`. Assim uma leitura às 23h em Brasília continua
+ * contando no mesmo dia.
+ */
+import { and, desc, eq, sql } from 'drizzle-orm';
+
+import type { Database } from './client';
+import { toLocalDateString } from './dates';
+import { books, goals, readings, sessions } from './schema';
+
+/** Expressão SQL com a data/hora local da sessão. */
+const localStart = sql`datetime(${sessions.startedAt}, ${sessions.utcOffsetMin} || ' minutes')`;
+const pagesInSession = sql`coalesce(${sessions.endPage} - ${sessions.startPage}, 0)`;
+
+export type YearSummary = {
+  booksRead: number;
+  pagesRead: number;
+  minutesRead: number;
+  daysRead: number;
+};
+
+export function getYearSummary(db: Database, year: number): YearSummary {
+  const y = String(year);
+  const [bookRow] = db
+    .select({ n: sql<number>`count(*)` })
+    .from(readings)
+    .where(and(eq(readings.status, 'read'), sql`substr(${readings.finishedOn}, 1, 4) = ${y}`))
+    .all();
+
+  const [sessionRow] = db
+    .select({
+      pages: sql<number>`coalesce(sum(${pagesInSession}), 0)`,
+      minutes: sql<number>`coalesce(sum(${sessions.durationMin}), 0)`,
+      days: sql<number>`count(distinct date(${localStart}))`,
+    })
+    .from(sessions)
+    .where(sql`strftime('%Y', ${localStart}) = ${y}`)
+    .all();
+
+  return {
+    booksRead: bookRow?.n ?? 0,
+    pagesRead: sessionRow?.pages ?? 0,
+    minutesRead: sessionRow?.minutes ?? 0,
+    daysRead: sessionRow?.days ?? 0,
+  };
+}
+
+/** Páginas lidas em cada dia da semana (0 = domingo ... 6 = sábado). */
+export function getPagesByWeekday(db: Database, year: number): number[] {
+  const rows = db
+    .select({
+      weekday: sql<string>`strftime('%w', ${localStart})`,
+      pages: sql<number>`sum(${pagesInSession})`,
+    })
+    .from(sessions)
+    .where(sql`strftime('%Y', ${localStart}) = ${String(year)}`)
+    .groupBy(sql`1`)
+    .all();
+
+  const result = [0, 0, 0, 0, 0, 0, 0];
+  for (const r of rows) result[Number(r.weekday)] = r.pages ?? 0;
+  return result;
+}
+
+/** Dias (AAAA-MM-DD) em que houve leitura, do mais recente para o mais antigo. */
+export function getReadingDays(db: Database): string[] {
+  return db
+    .selectDistinct({ day: sql<string>`date(${localStart})` })
+    .from(sessions)
+    .orderBy(sql`1 desc`)
+    .all()
+    .map((r) => r.day);
+}
+
+/** Dias seguidos com leitura até hoje (ou até ontem, se hoje ainda não leu). */
+export function getCurrentStreak(db: Database, today = new Date()): number {
+  const days = new Set(getReadingDays(db));
+  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (!days.has(toLocalDateString(cursor))) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (days.has(toLocalDateString(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+export type CurrentReading = {
+  readingId: number;
+  title: string;
+  authors: string[];
+  totalPages: number | null;
+  currentPage: number;
+};
+
+/** Livro "lendo" com a sessão mais recente. */
+export function getCurrentReading(db: Database): CurrentReading | null {
+  const lastSessionAt = sql<string>`(select max(${sessions.startedAt}) from ${sessions} where ${sessions.readingId} = ${readings.id})`;
+  const lastPage = sql<number>`(select coalesce(max(${sessions.endPage}), 0) from ${sessions} where ${sessions.readingId} = ${readings.id})`;
+
+  const [row] = db
+    .select({
+      readingId: readings.id,
+      title: books.title,
+      authors: books.authors,
+      totalPages: books.totalPages,
+      currentPage: lastPage,
+    })
+    .from(readings)
+    .innerJoin(books, eq(books.id, readings.bookId))
+    .where(eq(readings.status, 'reading'))
+    .orderBy(desc(lastSessionAt), desc(readings.createdAt))
+    .limit(1)
+    .all();
+
+  return row ?? null;
+}
+
+export function getGoal(db: Database, year: number) {
+  const [row] = db.select().from(goals).where(eq(goals.year, year)).limit(1).all();
+  return row ?? null;
+}
+
+/** Quantidade de leituras por status, para a Estante. */
+export function getShelfCounts(db: Database) {
+  const rows = db
+    .select({ status: readings.status, n: sql<number>`count(*)` })
+    .from(readings)
+    .groupBy(readings.status)
+    .all();
+  const counts = { want_to_read: 0, reading: 0, read: 0, abandoned: 0 };
+  for (const r of rows) counts[r.status] = r.n;
+  return counts;
+}
