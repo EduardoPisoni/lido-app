@@ -7,9 +7,11 @@ import {
   ScrollView,
   StyleSheet,
   Text as RNText,
+  TextInput,
   View,
   type PressableProps,
   type StyleProp,
+  type TextInputProps,
   type TextProps as RNTextProps,
   type ViewProps,
   type ViewStyle,
@@ -18,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   Radius,
+  Fonts,
   Spacing,
   Typography,
   useColors,
@@ -38,18 +41,23 @@ export function Text({ variant = 'body', color = 'text', style, ...rest }: TextP
 type ScreenProps = {
   title: string;
   subtitle?: string;
+  /** Botão ou ação ao lado do título */
+  action?: ReactNode;
   children?: ReactNode;
 };
 
 /** Tela com rolagem, margens e título no padrão do app. */
-export function Screen({ title, subtitle, children }: ScreenProps) {
+export function Screen({ title, subtitle, action, children }: ScreenProps) {
   const colors = useColors();
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={styles.screenContent}>
-        <View style={styles.screenHeader}>
-          <Text variant="title">{title}</Text>
-          {subtitle ? <Text color="textSecondary">{subtitle}</Text> : null}
+        <View style={styles.screenHeaderRow}>
+          <View style={styles.screenHeader}>
+            <Text variant="title">{title}</Text>
+            {subtitle ? <Text color="textSecondary">{subtitle}</Text> : null}
+          </View>
+          {action}
         </View>
         {children}
       </ScrollView>
@@ -103,6 +111,68 @@ export function Button({ label, variant = 'primary', style, ...rest }: ButtonPro
   );
 }
 
+/** Campo de texto com rótulo opcional. */
+export function TextField({
+  label,
+  style,
+  ...rest
+}: TextInputProps & { label?: string }) {
+  const colors = useColors();
+  return (
+    <View style={styles.field}>
+      {label ? (
+        <Text variant="caption" color="textSecondary">
+          {label}
+        </Text>
+      ) : null}
+      <TextInput
+        placeholderTextColor={colors.textSecondary}
+        selectionColor={colors.primary}
+        style={[
+          styles.input,
+          { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text },
+          style,
+        ]}
+        {...rest}
+      />
+    </View>
+  );
+}
+
+/** Opção selecionável em forma de pílula (filtros, status, formato). */
+export function Chip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        selected
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { backgroundColor: colors.surface, borderColor: colors.border },
+        pressed && { opacity: 0.8 },
+      ]}>
+      <RNText
+        style={[
+          Typography.caption,
+          { fontFamily: Fonts.semibold, color: selected ? colors.onPrimary : colors.text },
+        ]}>
+        {label}
+      </RNText>
+    </Pressable>
+  );
+}
+
 /** Número grande com legenda, usado nos resumos de estatística. */
 export function StatTile({ value, label }: { value: string | number; label: string }) {
   return (
@@ -132,9 +202,15 @@ const styles = StyleSheet.create({
     paddingBottom: 120,
     gap: Spacing.md,
   },
-  screenHeader: {
-    gap: Spacing.xs,
+  screenHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.sm,
     marginBottom: Spacing.sm,
+  },
+  screenHeader: {
+    flex: 1,
+    gap: Spacing.xs,
   },
   card: {
     borderRadius: Radius.md,
@@ -146,6 +222,22 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     paddingVertical: 14,
     paddingHorizontal: Spacing.lg,
+  },
+  field: {
+    gap: Spacing.xs,
+  },
+  input: {
+    ...Typography.body,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  chip: {
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
   },
   statTile: {
     flexGrow: 1,
