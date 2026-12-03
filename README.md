@@ -61,6 +61,16 @@ Na primeira vez que o app abre em modo de desenvolvimento, ele cria **um ano de 
 
 Na aba **Ajustes** você pode apagar tudo ou carregar os exemplos de novo.
 
+## Busca de livros
+
+A busca usa o **Google Books** e, se ele falhar ou não achar nada, a **Open Library**. Funciona sem configurar nada, mas o Google limita o número de buscas sem chave. Se começar a cair sempre na Open Library, crie uma chave gratuita no [Google Cloud Console](https://console.cloud.google.com/apis/library/books.googleapis.com) e coloque num arquivo `.env.local` na raiz do projeto (ele não vai para o Git):
+
+```
+EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY=sua-chave
+```
+
+Ao adicionar um livro como **"Já li"**, ele entra sem data de conclusão e não conta em nenhum ano (é histórico antigo). Se você terminou agora, abra o livro e toque em **"Terminei hoje"**.
+
 ## Estrutura do projeto
 
 ```
@@ -68,6 +78,9 @@ src/
   app/                 Telas (cada arquivo é uma rota do Expo Router)
     _layout.tsx        Raiz: fontes, tema, banco e navegação em pilha
     registrar.tsx      Modal "Registrar leitura"
+    buscar.tsx         Modal "Adicionar livro" (busca por título, autor ou ISBN)
+    cadastrar.tsx      Cadastro manual, quando a busca não acha o livro
+    livro/[id].tsx     Tela do livro: status, progresso, releitura e remoção
     (tabs)/            As quatro abas: Hoje, Estante, Estatísticas e Ajustes
   components/          Componentes visuais (botão, cartão, textos...)
   db/
@@ -76,7 +89,10 @@ src/
     provider.tsx       Aplica as migrações e cria os dados de exemplo
     seed.ts            Gerador dos dados de exemplo
     stats.ts           Consultas de estatística
+    library.ts         Estante: adicionar, listar, mudar status e remover livros
     use-db-query.ts    Hook que atualiza a tela quando os dados mudam
+  lib/
+    book-search.ts     Busca no Google Books, com a Open Library como reserva
   theme/               Cores (claro e escuro), fontes e espaçamentos
 drizzle/               Migrações do banco (geradas automaticamente)
 ```
