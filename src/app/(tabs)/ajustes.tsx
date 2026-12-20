@@ -32,8 +32,9 @@ export default function SettingsScreen() {
       <Card>
         <Text variant="heading">Dados</Text>
         <Text color="textSecondary">
-          Tudo fica salvo só neste celular. Os dados de exemplo servem para testar as
-          estatísticas antes de você ter seu próprio histórico.
+          Tudo fica salvo só neste celular. Ao buscar um livro, só o texto da busca é enviado ao
+          Google Books ou à Open Library. Os dados de exemplo servem para testar as estatísticas
+          antes de você ter seu próprio histórico.
         </Text>
         <Button label="Carregar dados de exemplo" variant="secondary" onPress={confirmSample} />
         <Button label="Apagar todos os dados" variant="secondary" onPress={confirmClear} />

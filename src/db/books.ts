@@ -1,7 +1,9 @@
 /**
  * Livros da estante: listagem, detalhes, cadastro, edição e exclusão.
  */
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, or, sql } from 'drizzle-orm';
+
+import type { CatalogBook } from '@/lib/book-search';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
@@ -15,6 +17,7 @@ export type ShelfItem = {
   format: BookFormat;
   currentPage: number;
   finishedOn: string | null;
+  coverUrl: string | null;
 };
 
 /**
@@ -31,6 +34,7 @@ export function getShelfItems(db: Database, status: ReadingStatus): ShelfItem[] 
       format: sql<BookFormat>`coalesce(${readings.format}, ${books.defaultFormat})`,
       currentPage: sql<number>`(select coalesce(max(${sessions.endPage}), 0) from ${sessions} where ${sessions.readingId} = ${readings.id})`,
       finishedOn: readings.finishedOn,
+      coverUrl: books.coverUrl,
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
@@ -52,8 +56,12 @@ export type BookInput = {
   finishedOn: string | null;
 };
 
+/** O que se sabe do livro além do formulário: o resultado da busca ou só o ISBN digitado. */
+export type BookOrigin = CatalogBook | { source: 'manual'; isbn: string | null };
+
 /** Cadastra o livro e a primeira leitura dele. */
-export function createManualBook(db: Database, input: BookInput) {
+export function createBook(db: Database, input: BookInput, origin: BookOrigin) {
+  const catalog = origin.source === 'manual' ? null : origin;
   db.transaction((tx) => {
     const [book] = tx
       .insert(books)
@@ -62,7 +70,11 @@ export function createManualBook(db: Database, input: BookInput) {
         authors: input.authors,
         totalPages: input.totalPages,
         defaultFormat: input.format,
-        source: 'manual',
+        source: origin.source,
+        externalId: catalog?.externalId,
+        isbn: origin.isbn,
+        coverUrl: catalog?.coverUrl,
+        genres: catalog?.genres,
       })
       .returning({ id: books.id })
       .all();
@@ -79,14 +91,53 @@ export function createManualBook(db: Database, input: BookInput) {
   });
 }
 
+export type ShelvedBook = {
+  readingId: number;
+  source: string;
+  externalId: string | null;
+  isbn: string | null;
+};
+
+/** Livros cadastrados que dá para reconhecer na busca, com a leitura mais recente de cada um. */
+export function getShelvedBooks(db: Database): ShelvedBook[] {
+  return db
+    .select({
+      readingId: sql<number>`max(${readings.id})`,
+      source: books.source,
+      externalId: books.externalId,
+      isbn: books.isbn,
+    })
+    .from(books)
+    .innerJoin(readings, eq(readings.bookId, books.id))
+    .where(or(isNotNull(books.externalId), isNotNull(books.isbn)))
+    .groupBy(books.id)
+    .all();
+}
+
+/** Procura um resultado da busca na estante, pelo id na fonte ou pelo ISBN. */
+export function findShelved(shelved: ShelvedBook[], book: CatalogBook): ShelvedBook | undefined {
+  return shelved.find(
+    (s) =>
+      (s.source === book.source && s.externalId === book.externalId) ||
+      (book.isbn !== null && s.isbn === book.isbn),
+  );
+}
+
 export type ReadingDetails = BookInput & {
   readingId: number;
   bookId: number;
   rating: number | null;
+  coverUrl: string | null;
   currentPage: number;
   sessionCount: number;
   pagesRead: number;
   minutesRead: number;
+  isbn: string | null;
+  genres: string[];
+  /** Leituras deste livro, contando releituras */
+  readingCount: number;
+  /** Quantas vezes foi lido até o fim */
+  timesRead: number;
 };
 
 /** Uma leitura com os dados do livro e o resumo das sessões. */
@@ -103,6 +154,9 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
       startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
       rating: readings.rating,
+      isbn: books.isbn,
+      genres: books.genres,
+      coverUrl: books.coverUrl,
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
@@ -121,7 +175,16 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
     .where(eq(sessions.readingId, readingId))
     .all();
 
-  return { ...row, ...totals };
+  const [history] = db
+    .select({
+      readingCount: sql<number>`count(*)`,
+      timesRead: sql<number>`coalesce(sum(${readings.status} = 'read'), 0)`,
+    })
+    .from(readings)
+    .where(eq(readings.bookId, row.bookId))
+    .all();
+
+  return { ...row, ...totals, ...history };
 }
 
 /** Salva a edição do livro e da leitura. */
@@ -194,7 +257,41 @@ export function setReadingStatus(
     .run();
 }
 
-/** Exclui o livro. Leituras e sessões dele são apagadas junto (chave estrangeira em cascata). */
-export function deleteBook(db: Database, bookId: number) {
-  db.delete(books).where(eq(books.id, bookId)).run();
+/** Marca que o livro lido terminou hoje. */
+export function setFinishedToday(db: Database, readingId: number) {
+  db.update(readings)
+    .set({ finishedOn: toLocalDateString(new Date()) })
+    .where(and(eq(readings.id, readingId), eq(readings.status, 'read')))
+    .run();
+}
+
+/** Começa uma releitura (uma nova leitura do mesmo livro) e devolve o id dela. */
+export function startReread(
+  db: Database,
+  { bookId, format }: { bookId: number; format: BookFormat },
+): number {
+  return db
+    .insert(readings)
+    .values({ bookId, format, status: 'reading', startedOn: toLocalDateString(new Date()) })
+    .returning({ id: readings.id })
+    .get().id;
+}
+
+/**
+ * Exclui a leitura e as sessões dela (chave estrangeira em cascata). Se era a
+ * única leitura do livro, exclui também o livro.
+ */
+export function deleteReading(
+  db: Database,
+  { readingId, bookId }: { readingId: number; bookId: number },
+) {
+  db.transaction((tx) => {
+    tx.delete(readings).where(eq(readings.id, readingId)).run();
+    const others = tx
+      .select({ id: readings.id })
+      .from(readings)
+      .where(eq(readings.bookId, bookId))
+      .all();
+    if (others.length === 0) tx.delete(books).where(eq(books.id, bookId)).run();
+  });
 }

@@ -22,6 +22,8 @@ type Errors = { title?: string; pages?: string; started?: string; finished?: str
 type BookFormProps = {
   /** Livro a editar. Sem ele, o formulário é de cadastro. */
   book?: BookInput & { currentPage: number };
+  /** Dados vindos da busca, para começar o cadastro preenchido. */
+  prefill?: Pick<BookInput, 'title' | 'authors' | 'totalPages'>;
   /** Status marcado ao abrir o cadastro. */
   initialStatus?: ReadingStatus;
   submitLabel: string;
@@ -31,15 +33,17 @@ type BookFormProps = {
 /** Formulário de livro, usado no cadastro e na edição. */
 export function BookForm({
   book,
+  prefill,
   initialStatus = 'want_to_read',
   submitLabel,
   onSubmit,
 }: BookFormProps) {
   const editing = book !== undefined;
+  const initial = book ?? prefill;
 
-  const [title, setTitle] = useState(book?.title ?? '');
-  const [authors, setAuthors] = useState(book?.authors.join(', ') ?? '');
-  const [pages, setPages] = useState(book?.totalPages ? String(book.totalPages) : '');
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [authors, setAuthors] = useState(initial?.authors.join(', ') ?? '');
+  const [pages, setPages] = useState(initial?.totalPages ? String(initial.totalPages) : '');
   const [format, setFormat] = useState<BookFormat>(book?.format ?? 'physical');
   const [status, setStatus] = useState<ReadingStatus>(book?.status ?? initialStatus);
   const [started, setStarted] = useState(() => {
