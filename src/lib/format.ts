@@ -24,3 +24,18 @@ export function formatMetricShort(value: number, metric: Metric): string {
   if (metric === 'pages') return formatNumber(value);
   return value < 60 ? `${value}min` : `${formatNumber(Math.round(value / 60))}h`;
 }
+
+export function formatBooks(books: number): string {
+  return `${formatNumber(books)} ${books === 1 ? 'livro' : 'livros'}`;
+}
+
+/** Coloca os dois-pontos enquanto a pessoa digita: "2030" vira "20:30". */
+export function maskTime(input: string): string {
+  const digits = input.replace(/\D/g, '').slice(0, 4);
+  return [digits.slice(0, 2), digits.slice(2)].filter(Boolean).join(':');
+}
+
+/** Confere um horário HH:MM. Devolve null se ele não existir. */
+export function parseTime(input: string): string | null {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(input) ? input : null;
+}

@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 
+import { ExportCard, GoalCard, ReminderCard } from '@/components/settings-cards';
 import { Button, Card, Screen, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import { clearAllData, seedSampleData } from '@/db/seed';
@@ -29,6 +30,9 @@ export default function SettingsScreen() {
 
   return (
     <Screen title="Ajustes" subtitle="Meta anual, lembrete e seus dados">
+      <GoalCard />
+      <ReminderCard />
+      <ExportCard />
       <Card>
         <Text variant="heading">Dados</Text>
         <Text color="textSecondary">
@@ -39,9 +43,6 @@ export default function SettingsScreen() {
         <Button label="Carregar dados de exemplo" variant="secondary" onPress={confirmSample} />
         <Button label="Apagar todos os dados" variant="secondary" onPress={confirmClear} />
       </Card>
-      <Text variant="caption" color="textSecondary">
-        Em breve: meta anual, lembrete diário e exportação em CSV (Semana 6).
-      </Text>
     </Screen>
   );
 }

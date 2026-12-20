@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { View, type ColorValue } from 'react-native';
 
 import { RegisterFab } from '@/components/register-fab';
+import { useReminderTap } from '@/lib/reminder';
 import { Fonts, useColors } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -17,6 +18,7 @@ function tabIcon(name: IconName, focusedName: IconName) {
 
 export default function TabsLayout() {
   const colors = useColors();
+  useReminderTap();
 
   return (
     <View style={{ flex: 1 }}>

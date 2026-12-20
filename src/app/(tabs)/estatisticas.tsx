@@ -1,9 +1,10 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ColumnChart } from '@/components/column-chart';
 import { ReadingHeatmap } from '@/components/reading-heatmap';
-import { Card, ChipGroup, ProgressBar, Screen, StatTile, Text } from '@/components/ui';
+import { Button, Card, ChipGroup, ProgressBar, Screen, StatTile, Text } from '@/components/ui';
 import { formatDateBr, toLocalDateString } from '@/db/dates';
 import {
   getActiveYears,
@@ -16,7 +17,7 @@ import {
 } from '@/db/stats';
 import { longestStreak, sumByMonth, sumByWeekday, type Metric } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatMetricShort, formatMinutes, formatNumber, formatPages } from '@/lib/format';
+import { formatBooks, formatMetricShort, formatMinutes, formatNumber, formatPages } from '@/lib/format';
 import { Spacing } from '@/theme';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -95,8 +96,26 @@ export default function StatsScreen() {
           <Text variant="heading">Meta do ano</Text>
           <ProgressBar value={summary.booksRead / goal.booksTarget} />
           <Text color="textSecondary">
-            {summary.booksRead} de {goal.booksTarget} livros
+            {`${formatNumber(summary.booksRead)} de ${formatBooks(goal.booksTarget)}`}
           </Text>
+          {goal.pagesTarget ? (
+            <>
+              <ProgressBar value={summary.pagesRead / goal.pagesTarget} />
+              <Text color="textSecondary">
+                {`${formatNumber(summary.pagesRead)} de ${formatPages(goal.pagesTarget)}`}
+              </Text>
+            </>
+          ) : null}
+        </Card>
+      ) : year === currentYear ? (
+        <Card>
+          <Text variant="heading">Meta do ano</Text>
+          <Text color="textSecondary">{`Você ainda não definiu uma meta para ${year}.`}</Text>
+          <Button
+            label="Definir meta"
+            variant="secondary"
+            onPress={() => router.navigate('/ajustes')}
+          />
         </Card>
       ) : null}
 
