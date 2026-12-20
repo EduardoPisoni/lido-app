@@ -3,6 +3,8 @@
  */
 import type { ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -58,10 +60,19 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
   const colors = useColors();
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={styles.screenContent}>
-        <ScreenHeader title={title} subtitle={subtitle} />
-        {children}
-      </ScrollView>
+      {/* No iOS a própria ScrollView desvia do teclado. */}
+      <KeyboardAvoidingView
+        behavior="padding"
+        enabled={Platform.OS === 'android'}
+        style={{ flex: 1 }}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.screenContent}>
+          <ScreenHeader title={title} subtitle={subtitle} />
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -83,6 +83,14 @@ Na primeira vez que o app abre em modo de desenvolvimento, ele cria **um ano de 
 
 Na aba **Ajustes** você pode apagar tudo ou carregar os exemplos de novo.
 
+## Meta, lembrete e exportação
+
+Tudo na aba **Ajustes**:
+
+- **Meta do ano:** livros e, se quiser, páginas. O progresso aparece em Estatísticas.
+- **Lembrete diário:** uma notificação por dia no horário escolhido, agendada no próprio celular. Funciona no Expo Go.
+- **Exportar em CSV:** um arquivo com as leituras e outro com os livros, para abrir no Excel ou no Google Planilhas.
+
 ## Estrutura do projeto
 
 ```
@@ -104,10 +112,14 @@ src/
     sessions.ts        Registro de sessões de leitura
     session-plan.ts    Regras de página e horário de uma sessão nova
     stats.ts           Consultas de estatística
+    goals.ts           Meta de cada ano
+    export.ts          Conteúdo dos arquivos CSV
     stats-math.ts      Contas das estatísticas: meses, sequências e mapa de calor
     use-db-query.ts    Hook que atualiza a tela quando os dados mudam
   lib/
     book-search.ts     Busca no Google Books, com a Open Library de reserva
+    reminder.ts        Lembrete diário (notificação local)
+    share-file.ts      Grava e compartilha os arquivos CSV
   theme/               Cores (claro e escuro), fontes e espaçamentos
 drizzle/               Migrações do banco (geradas automaticamente)
 ```
