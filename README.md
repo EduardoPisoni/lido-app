@@ -104,6 +104,7 @@ src/
     sessions.ts        Registro de sessões de leitura
     session-plan.ts    Regras de página e horário de uma sessão nova
     stats.ts           Consultas de estatística
+    stats-math.ts      Contas das estatísticas: meses, sequências e mapa de calor
     use-db-query.ts    Hook que atualiza a tela quando os dados mudam
   lib/
     book-search.ts     Busca no Google Books, com a Open Library de reserva
