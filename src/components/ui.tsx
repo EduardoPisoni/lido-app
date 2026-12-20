@@ -7,9 +7,11 @@ import {
   ScrollView,
   StyleSheet,
   Text as RNText,
+  TextInput,
   View,
   type PressableProps,
   type StyleProp,
+  type TextInputProps,
   type TextProps as RNTextProps,
   type ViewProps,
   type ViewStyle,
@@ -35,6 +37,16 @@ export function Text({ variant = 'body', color = 'text', style, ...rest }: TextP
   return <RNText style={[Typography[variant], { color: colors[color] }, style]} {...rest} />;
 }
 
+/** Título e subtítulo no topo de uma tela. */
+export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <View style={styles.screenHeader}>
+      <Text variant="title">{title}</Text>
+      {subtitle ? <Text color="textSecondary">{subtitle}</Text> : null}
+    </View>
+  );
+}
+
 type ScreenProps = {
   title: string;
   subtitle?: string;
@@ -47,10 +59,7 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={styles.screenContent}>
-        <View style={styles.screenHeader}>
-          <Text variant="title">{title}</Text>
-          {subtitle ? <Text color="textSecondary">{subtitle}</Text> : null}
-        </View>
+        <ScreenHeader title={title} subtitle={subtitle} />
         {children}
       </ScrollView>
     </SafeAreaView>
@@ -103,6 +112,86 @@ export function Button({ label, variant = 'primary', style, ...rest }: ButtonPro
   );
 }
 
+type ChipOption<T extends string> = { value: T; label: string };
+
+/** Opções lado a lado em que só uma fica marcada (filtros e escolhas de formulário). */
+export function ChipGroup<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly ChipOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View accessibilityRole="radiogroup" style={styles.chips}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            aria-checked={selected}
+            onPress={() => onChange(option.value)}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: selected ? colors.primary : colors.surface,
+                borderColor: selected ? colors.primary : colors.border,
+              },
+            ]}>
+            <Text variant="caption" color={selected ? 'onPrimary' : 'text'}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+type TextFieldProps = Omit<TextInputProps, 'style'> & {
+  label: string;
+  hint?: string;
+  error?: string;
+};
+
+/** Campo de texto com rótulo, dica e mensagem de erro. */
+export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
+  const colors = useColors();
+  const message = error ?? hint;
+  return (
+    <View style={styles.field}>
+      <Text variant="caption" color="textSecondary">
+        {label}
+      </Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={colors.textSecondary}
+        style={[
+          styles.input,
+          {
+            color: colors.text,
+            backgroundColor: colors.surface,
+            borderColor: error ? colors.accent : colors.border,
+          },
+        ]}
+        {...rest}
+      />
+      {message ? (
+        <Text
+          variant="caption"
+          color={error ? 'accentText' : 'textSecondary'}
+          accessibilityLiveRegion={error ? 'polite' : 'none'}>
+          {message}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 /** Número grande com legenda, usado nos resumos de estatística. */
 export function StatTile({ value, label }: { value: string | number; label: string }) {
   return (
@@ -146,6 +235,29 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     paddingVertical: 14,
     paddingHorizontal: Spacing.lg,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  chip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.md,
+  },
+  field: {
+    gap: Spacing.xs,
+  },
+  input: {
+    fontFamily: Typography.body.fontFamily,
+    fontSize: Typography.body.fontSize,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
   },
   statTile: {
     flexGrow: 1,

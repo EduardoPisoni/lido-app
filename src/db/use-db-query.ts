@@ -10,6 +10,10 @@ import { db, type Database } from './client';
  * Exemplo: `const resumo = useDbQuery((db) => getYearSummary(db, ano));`
  */
 export function useDbQuery<T>(query: (db: Database) => T): T {
+  // O React Compiler descartaria `version` (não é usada na consulta) e a tela
+  // nunca se atualizaria. Por isso este hook fica fora dele.
+  'use no memo';
+
   const [version, setVersion] = useState(0);
 
   useEffect(() => {

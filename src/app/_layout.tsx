@@ -38,6 +38,15 @@ export default function RootLayout() {
             name="registrar"
             options={{ presentation: 'modal', title: 'Registrar leitura' }}
           />
+          <Stack.Screen
+            name="livro/novo"
+            options={{ presentation: 'modal', title: 'Adicionar livro' }}
+          />
+          <Stack.Screen name="livro/[id]/index" options={{ title: 'Livro' }} />
+          <Stack.Screen
+            name="livro/[id]/editar"
+            options={{ presentation: 'modal', title: 'Editar livro' }}
+          />
         </Stack>
       </DatabaseProvider>
     </ThemeProvider>

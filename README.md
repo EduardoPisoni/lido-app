@@ -68,6 +68,8 @@ src/
   app/                 Telas (cada arquivo é uma rota do Expo Router)
     _layout.tsx        Raiz: fontes, tema, banco e navegação em pilha
     registrar.tsx      Modal "Registrar leitura"
+    livro/novo.tsx     Modal "Adicionar livro" (cadastro manual)
+    livro/[id]/        Detalhes do livro (index) e modal "Editar livro" (editar)
     (tabs)/            As quatro abas: Hoje, Estante, Estatísticas e Ajustes
   components/          Componentes visuais (botão, cartão, textos...)
   db/
@@ -75,6 +77,9 @@ src/
     client.ts          Conexão com o SQLite
     provider.tsx       Aplica as migrações e cria os dados de exemplo
     seed.ts            Gerador dos dados de exemplo
+    books.ts           Estante: lista, detalhes, cadastro, edição e exclusão
+    sessions.ts        Registro de sessões de leitura
+    session-plan.ts    Regras de página e horário de uma sessão nova
     stats.ts           Consultas de estatística
     use-db-query.ts    Hook que atualiza a tela quando os dados mudam
   theme/               Cores (claro e escuro), fontes e espaçamentos

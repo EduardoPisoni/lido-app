@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,19 +12,19 @@ export function RegisterFab() {
   // Fica logo acima da barra de abas (cerca de 50pt + a área segura de baixo).
   const bottom = insets.bottom + 50 + Spacing.md;
   return (
-    <Link href="/registrar" asChild>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Registrar leitura"
-        style={({ pressed }) => [
-          styles.fab,
-          { bottom },
-          { backgroundColor: colors.primary, shadowColor: '#000' },
-          pressed && { opacity: 0.85 },
-        ]}>
-        <Ionicons name="add" size={30} color={colors.onPrimary} />
-      </Pressable>
-    </Link>
+    // Sem `Link asChild`: ele descarta estilos passados como função ao filho.
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Registrar leitura"
+      onPress={() => router.push('/registrar')}
+      style={({ pressed }) => [
+        styles.fab,
+        { bottom },
+        { backgroundColor: colors.primary, shadowColor: '#000' },
+        pressed && { opacity: 0.85 },
+      ]}>
+      <Ionicons name="add" size={30} color={colors.onPrimary} />
+    </Pressable>
   );
 }
 
