@@ -29,6 +29,7 @@ import type { ReadingStatus } from '@/db/schema';
 import { sessionDay, type ExistingSession } from '@/db/session-plan';
 import { deleteSession, getReadingSessions } from '@/db/sessions';
 import { useDbQuery } from '@/db/use-db-query';
+import { formatMinutes } from '@/lib/format';
 import { Spacing } from '@/theme';
 
 export default function BookScreen() {
@@ -162,13 +163,6 @@ function DetailRow({ label, value }: { label: string; value: string }) {
       </Text>
     </View>
   );
-}
-
-function formatMinutes(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} min`;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}min`;
 }
 
 /** Troca o status na hora, mas pergunta antes se isso apagar uma data já salva. */

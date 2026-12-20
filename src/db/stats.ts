@@ -6,11 +6,12 @@
  * pela coluna `utc_offset_min`. Assim uma leitura às 23h em Brasília continua
  * contando no mesmo dia.
  */
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
 import { books, goals, readings, sessions } from './schema';
+import type { DailyReading } from './stats-math';
 
 /** Expressão SQL com a data/hora local da sessão. */
 const localStart = sql`datetime(${sessions.startedAt}, ${sessions.utcOffsetMin} || ' minutes')`;
@@ -49,21 +50,52 @@ export function getYearSummary(db: Database, year: number): YearSummary {
   };
 }
 
-/** Páginas lidas em cada dia da semana (0 = domingo ... 6 = sábado). */
-export function getPagesByWeekday(db: Database, year: number): number[] {
-  const rows = db
+/** Quanto foi lido em cada dia do ano, só dos dias com leitura. Base de todos os gráficos. */
+export function getDailyReading(db: Database, year: number): DailyReading[] {
+  return db
     .select({
-      weekday: sql<string>`strftime('%w', ${localStart})`,
+      day: sql<string>`date(${localStart})`,
       pages: sql<number>`sum(${pagesInSession})`,
+      minutes: sql<number>`coalesce(sum(${sessions.durationMin}), 0)`,
     })
     .from(sessions)
     .where(sql`strftime('%Y', ${localStart}) = ${String(year)}`)
     .groupBy(sql`1`)
+    .orderBy(sql`1`)
     .all();
+}
 
-  const result = [0, 0, 0, 0, 0, 0, 0];
-  for (const r of rows) result[Number(r.weekday)] = r.pages ?? 0;
+/** Livros terminados em cada mês (0 = janeiro ... 11 = dezembro). */
+export function getFinishedByMonth(db: Database, year: number): number[] {
+  const rows = db
+    .select({
+      month: sql<string>`substr(${readings.finishedOn}, 6, 2)`,
+      n: sql<number>`count(*)`,
+    })
+    .from(readings)
+    .where(
+      and(eq(readings.status, 'read'), sql`substr(${readings.finishedOn}, 1, 4) = ${String(year)}`),
+    )
+    .groupBy(sql`1`)
+    .all();
+  const result = new Array<number>(12).fill(0);
+  for (const r of rows) result[Number(r.month) - 1] = r.n;
   return result;
+}
+
+/** Anos com leitura registrada ou livro terminado, do mais recente ao mais antigo. */
+export function getActiveYears(db: Database, currentYear: number): number[] {
+  const fromSessions = db
+    .selectDistinct({ year: sql<string>`strftime('%Y', ${localStart})` })
+    .from(sessions)
+    .all();
+  const fromReadings = db
+    .selectDistinct({ year: sql<string>`substr(${readings.finishedOn}, 1, 4)` })
+    .from(readings)
+    .where(and(eq(readings.status, 'read'), isNotNull(readings.finishedOn)))
+    .all();
+  const years = [...fromSessions, ...fromReadings].map((r) => Number(r.year));
+  return [...new Set([currentYear, ...years])].sort((a, b) => b - a);
 }
 
 /** Dias (AAAA-MM-DD) em que houve leitura, do mais recente para o mais antigo. */

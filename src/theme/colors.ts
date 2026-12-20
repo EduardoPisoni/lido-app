@@ -39,7 +39,7 @@ export const Colors: { light: Palette; dark: Palette } = {
     onPrimary: '#FFFFFF',
     accent: '#E0A243',
     accentText: '#8A5A12',
-    heatmap: ['#ECE6DA', '#C5DAD6', '#8FB9B4', '#4F8C87', '#1F5F5B'],
+    heatmap: ['#ECE6DA', '#93B9B4', '#6C9D98', '#457F7A', '#1F5F5B'],
   },
   dark: {
     background: '#1C1C1E',
@@ -51,7 +51,7 @@ export const Colors: { light: Palette; dark: Palette } = {
     onPrimary: '#10201E',
     accent: '#E0A243',
     accentText: '#E8B865',
-    heatmap: ['#2E2E31', '#2C4A47', '#3F6E69', '#5E9A93', '#7DC0B8'],
+    heatmap: ['#343437', '#446F6A', '#568A84', '#69A59E', '#7DC0B8'],
   },
 };
 
