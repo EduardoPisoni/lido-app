@@ -1,50 +1,46 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Radius, useColors } from '@/theme';
 
-type Props = {
-  uri: string | null;
-  /** Largura em pontos. A altura segue a proporção de um livro (2:3). */
-  width?: number;
+const SIZES = {
+  small: { width: 48, height: 72 },
+  large: { width: 96, height: 144 },
 };
 
-/** Capa do livro, com um marcador neutro quando não há imagem. */
-export function BookCover({ uri, width = 48 }: Props) {
+/** Capa do livro, com um ícone no lugar enquanto carrega ou quando não há capa. */
+export function BookCover({
+  url,
+  size = 'small',
+}: {
+  url: string | null;
+  size?: keyof typeof SIZES;
+}) {
   const colors = useColors();
-  const [failed, setFailed] = useState(false);
-  const size = { width, height: Math.round(width * 1.5) };
-
-  if (!uri || failed) {
-    return (
-      <View
-        style={[styles.cover, size, { backgroundColor: colors.border }]}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants">
-        <Ionicons name="book-outline" size={width * 0.45} color={colors.textSecondary} />
-      </View>
-    );
-  }
-
   return (
-    <Image
-      source={{ uri }}
-      style={[styles.cover, size, { backgroundColor: colors.border }]}
-      contentFit="cover"
-      transition={150}
-      onError={() => setFailed(true)}
-      accessibilityIgnoresInvertColors
-    />
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.frame, SIZES[size], { backgroundColor: colors.border }]}>
+      <Ionicons name="book-outline" size={SIZES[size].width / 2} color={colors.textSecondary} />
+      {url ? (
+        <Image
+          source={url}
+          recyclingKey={url}
+          contentFit="cover"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  cover: {
-    borderRadius: Radius.sm / 2,
+  frame: {
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: Radius.sm / 2,
     overflow: 'hidden',
   },
 });

@@ -1,81 +1,78 @@
 /**
- * Busca de livros em serviços públicos: Google Books primeiro e Open Library
- * como reserva (quando o Google falha, estoura o limite ou não acha nada).
+ * Busca de livros na internet.
  *
- * Opcional: defina EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY para usar uma chave
- * própria do Google Books. Sem chave a busca funciona, mas o Google limita o
- * número de consultas por IP.
+ * Usa o Google Books quando há uma chave em EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY
+ * (ele não aceita mais buscas sem chave). Sem chave, ou se o Google falhar ou não
+ * achar nada, usa a Open Library, que é aberta.
  */
-import type { BookSource } from '@/db/schema';
-
-export type BookSearchResult = {
-  /** Identificador único na lista (fonte + id externo) */
-  key: string;
-  source: Exclude<BookSource, 'manual'>;
+export type CatalogBook = {
+  source: 'google' | 'openlibrary';
   externalId: string;
   title: string;
+  subtitle: string | null;
   authors: string[];
-  isbn: string | null;
   totalPages: number | null;
+  isbn: string | null;
   coverUrl: string | null;
   genres: string[];
+  publisher: string | null;
   year: string | null;
 };
 
-export type BookSearchResponse = {
-  results: BookSearchResult[];
-  /** Serviço que respondeu. Nulo quando nenhum dos dois respondeu. */
-  source: BookSearchResult['source'] | null;
-};
+export type SearchResult = { source: CatalogBook['source']; books: CatalogBook[] };
 
 const MAX_RESULTS = 20;
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 12_000;
 
-/** Remove hífens e espaços. Devolve o ISBN se o texto for um ISBN-10 ou ISBN-13. */
-export function parseIsbn(query: string): string | null {
-  const clean = query.replace(/[\s-]/g, '').toUpperCase();
-  if (/^\d{13}$/.test(clean) || /^\d{9}[\dX]$/.test(clean)) return clean;
-  return null;
+export async function searchBooks(
+  query: string,
+  signal: AbortSignal,
+  googleKey = process.env.EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY,
+): Promise<SearchResult> {
+  const term = toSearchTerm(query);
+  if (googleKey) {
+    try {
+      const books = await searchGoogle(term, googleKey, signal);
+      if (books.length > 0) return { source: 'google', books };
+    } catch (error) {
+      // Busca cancelada não deve cair na reserva.
+      if (signal.aborted) throw error;
+    }
+  }
+  return { source: 'openlibrary', books: await searchOpenLibrary(term, signal) };
 }
 
-export async function searchBooks(query: string, signal?: AbortSignal): Promise<BookSearchResponse> {
-  const trimmed = query.trim();
-  if (!trimmed) return { results: [], source: null };
-  const isbn = parseIsbn(trimmed);
-
-  let googleFailed = false;
-  try {
-    const results = await searchGoogle(trimmed, isbn, signal);
-    if (results.length > 0) return { results, source: 'google' };
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    googleFailed = true;
-  }
-
-  try {
-    const results = await searchOpenLibrary(trimmed, isbn, signal);
-    return { results, source: 'openlibrary' };
-  } catch (e) {
-    if (signal?.aborted || googleFailed) throw e;
-    // O Google respondeu (sem resultados) e a Open Library falhou: lista vazia.
-    return { results: [], source: 'google' };
-  }
+/** Devolve o ISBN, sem traços, se o texto for um ISBN de 10 ou 13 dígitos. */
+export function parseIsbn(text: string): string | null {
+  const compact = text.replace(/[\s-]/g, '').toUpperCase();
+  return /^(\d{13}|\d{9}[\dX])$/.test(compact) ? compact : null;
 }
 
-async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
+/** Um ISBN vira busca exata. */
+export function toSearchTerm(query: string): string {
+  const isbn = parseIsbn(query);
+  return isbn ? `isbn:${isbn}` : query.trim();
+}
+
+async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  const onAbort = () => controller.abort();
-  signal?.addEventListener('abort', onAbort);
+  const abort = () => controller.abort();
+  if (signal.aborted) abort();
+  signal.addEventListener('abort', abort);
+  const timeout = setTimeout(abort, TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`A busca respondeu com erro ${response.status}`);
+    return await response.json();
   } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', onAbort);
+    clearTimeout(timeout);
+    signal.removeEventListener('abort', abort);
   }
 }
+
+const positiveOrNull = (n: number | undefined) => (n && n > 0 ? n : null);
+
+const findYear = (date: string | undefined) => /\d{4}/.exec(date ?? '')?.[0] ?? null;
 
 // ---------- Google Books ----------
 
@@ -85,105 +82,142 @@ type GoogleVolume = {
     title?: string;
     subtitle?: string;
     authors?: string[];
+    publisher?: string;
     publishedDate?: string;
     pageCount?: number;
     categories?: string[];
+    imageLinks?: { thumbnail?: string };
     industryIdentifiers?: { type: string; identifier: string }[];
-    imageLinks?: { thumbnail?: string; smallThumbnail?: string };
   };
 };
 
-async function searchGoogle(query: string, isbn: string | null, signal?: AbortSignal) {
+async function searchGoogle(term: string, key: string, signal: AbortSignal) {
   const params = new URLSearchParams({
-    q: isbn ? `isbn:${isbn}` : query,
-    maxResults: String(MAX_RESULTS),
+    q: term,
     printType: 'books',
+    maxResults: String(MAX_RESULTS),
+    key,
   });
-  const key = process.env.EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY;
-  if (key) params.set('key', key);
-
-  const data = (await fetchJson(
-    `https://www.googleapis.com/books/v1/volumes?${params.toString()}`,
+  const data = (await getJson(
+    `https://www.googleapis.com/books/v1/volumes?${params}`,
     signal,
   )) as { items?: GoogleVolume[] };
+  return (data.items ?? []).flatMap(fromGoogle);
+}
 
-  return (data.items ?? []).flatMap((item): BookSearchResult[] => {
-    const info = item.volumeInfo;
-    if (!info?.title) return [];
-    const ids = info.industryIdentifiers ?? [];
-    const isbn13 = ids.find((i) => i.type === 'ISBN_13')?.identifier;
-    const isbn10 = ids.find((i) => i.type === 'ISBN_10')?.identifier;
-    const cover = info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail;
-    return [
-      {
-        key: `google:${item.id}`,
-        source: 'google',
-        externalId: item.id,
-        title: info.subtitle ? `${info.title}: ${info.subtitle}` : info.title,
-        authors: info.authors ?? [],
-        isbn: isbn13 ?? isbn10 ?? null,
-        totalPages: info.pageCount && info.pageCount > 0 ? info.pageCount : null,
-        // O Google devolve capas em http; o iOS bloqueia http por padrão.
-        coverUrl: cover ? cover.replace(/^http:/, 'https:') : null,
-        genres: splitGoogleCategories(info.categories),
-        year: info.publishedDate?.slice(0, 4) ?? null,
-      },
-    ];
-  });
+function fromGoogle({ id, volumeInfo: info }: GoogleVolume): CatalogBook[] {
+  if (!info?.title) return [];
+  const ids = info.industryIdentifiers ?? [];
+  const isbn = ids.find((i) => i.type === 'ISBN_13') ?? ids.find((i) => i.type === 'ISBN_10');
+  return [
+    {
+      source: 'google',
+      externalId: id,
+      title: info.title,
+      subtitle: info.subtitle ?? null,
+      authors: info.authors ?? [],
+      totalPages: positiveOrNull(info.pageCount),
+      isbn: isbn?.identifier ?? null,
+      // Vem como http, que o Android e o iOS bloqueiam, e com um efeito de página dobrada.
+      coverUrl:
+        info.imageLinks?.thumbnail?.replace(/^http:/, 'https:').replace('&edge=curl', '') ?? null,
+      genres: splitGoogleCategories(info.categories),
+      publisher: info.publisher ?? null,
+      year: findYear(info.publishedDate),
+    },
+  ];
 }
 
 /** "Fiction / Romance / General" vira ["Fiction", "Romance"]. */
-function splitGoogleCategories(categories: string[] | undefined): string[] {
-  const out = new Set<string>();
-  for (const c of categories ?? []) {
-    for (const part of c.split('/')) {
-      const p = part.trim();
-      if (p && p !== 'General') out.add(p);
-    }
-  }
-  return [...out].slice(0, 3);
+function splitGoogleCategories(categories: string[] = []): string[] {
+  const parts = categories.flatMap((c) => c.split('/')).map((part) => part.trim());
+  return [...new Set(parts)].filter((part) => part && part !== 'General').slice(0, 3);
 }
 
 // ---------- Open Library ----------
 
-type OpenLibraryDoc = {
+type OpenLibraryEdition = {
+  key: string;
+  title?: string;
+  cover_i?: number;
+  isbn?: string[];
+  number_of_pages?: number;
+  publisher?: string[];
+  publish_date?: string[];
+};
+
+type OpenLibraryWork = {
   key: string;
   title?: string;
   author_name?: string[];
-  isbn?: string[];
-  number_of_pages_median?: number;
   cover_i?: number;
-  subject?: string[];
-  first_publish_year?: number;
+  number_of_pages_median?: number;
+  editions?: { docs?: OpenLibraryEdition[] };
 };
 
-async function searchOpenLibrary(query: string, isbn: string | null, signal?: AbortSignal) {
-  const params = new URLSearchParams({
-    q: isbn ? `isbn:${isbn}` : query,
-    limit: String(MAX_RESULTS),
-    fields: 'key,title,author_name,isbn,number_of_pages_median,cover_i,subject,first_publish_year',
-  });
-  const data = (await fetchJson(
-    `https://openlibrary.org/search.json?${params.toString()}`,
-    signal,
-  )) as { docs?: OpenLibraryDoc[] };
+const EDITION_FIELDS = [
+  'key',
+  'title',
+  'cover_i',
+  'isbn',
+  'number_of_pages',
+  'publisher',
+  'publish_date',
+];
 
-  return (data.docs ?? []).flatMap((doc): BookSearchResult[] => {
-    if (!doc.title) return [];
-    const docIsbn = isbn ?? doc.isbn?.find((i) => i.length === 13) ?? doc.isbn?.[0] ?? null;
-    return [
-      {
-        key: `openlibrary:${doc.key}`,
-        source: 'openlibrary',
-        externalId: doc.key,
-        title: doc.title,
-        authors: doc.author_name ?? [],
-        isbn: docIsbn,
-        totalPages: doc.number_of_pages_median ?? null,
-        coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : null,
-        genres: (doc.subject ?? []).slice(0, 3),
-        year: doc.first_publish_year ? String(doc.first_publish_year) : null,
-      },
-    ];
+async function searchOpenLibrary(term: string, signal: AbortSignal) {
+  const params = new URLSearchParams({
+    q: term,
+    // Dá preferência à edição em português de cada obra.
+    lang: 'pt',
+    limit: String(MAX_RESULTS),
+    fields: [
+      'key,title,author_name,cover_i,number_of_pages_median,editions',
+      ...EDITION_FIELDS.map((f) => `editions.${f}`),
+    ].join(','),
+  });
+  const data = (await getJson(`https://openlibrary.org/search.json?${params}`, signal)) as {
+    docs?: OpenLibraryWork[];
+  };
+  return (data.docs ?? []).flatMap(fromOpenLibrary);
+}
+
+function fromOpenLibrary(work: OpenLibraryWork): CatalogBook[] {
+  const edition = work.editions?.docs?.[0];
+  const title = edition?.title ?? work.title;
+  if (!title) return [];
+  const cover = positiveOrNull(edition?.cover_i) ?? positiveOrNull(work.cover_i);
+  const isbns = edition?.isbn ?? [];
+  return [
+    {
+      source: 'openlibrary',
+      externalId: edition?.key ?? work.key,
+      title,
+      subtitle: null,
+      authors: uniqueNames(work.author_name ?? []),
+      // Sem as páginas da edição, a mediana das edições é uma boa estimativa.
+      totalPages:
+        positiveOrNull(edition?.number_of_pages) ?? positiveOrNull(work.number_of_pages_median),
+      isbn: isbns.find((i) => i.length === 13) ?? isbns[0] ?? null,
+      coverUrl: cover ? `https://covers.openlibrary.org/b/id/${cover}-M.jpg` : null,
+      // Os assuntos da Open Library são muitos, em inglês e misturados; não servem como gênero.
+      genres: [],
+      publisher: edition?.publisher?.[0] ?? null,
+      year: findYear(edition?.publish_date?.[0]),
+    },
+  ];
+}
+
+/** A Open Library repete o autor com grafias diferentes ("Júnior" e "Junior"). */
+function uniqueNames(names: string[]): string[] {
+  const seen = new Set<string>();
+  return names.filter((name) => {
+    const key = name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
   });
 }

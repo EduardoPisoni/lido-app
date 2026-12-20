@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BookCover } from '@/components/book-cover';
 import { BookNotFound } from '@/components/book-not-found';
 import {
   Button,
@@ -14,9 +15,11 @@ import {
 } from '@/components/ui';
 import {
   datesForStatus,
-  deleteBook,
+  deleteReading,
   getReadingDetails,
+  setFinishedToday,
   setReadingStatus,
+  startReread,
   type ReadingDetails,
 } from '@/db/books';
 import { db } from '@/db/client';
@@ -39,6 +42,7 @@ export default function BookScreen() {
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}>
+      {book.coverUrl ? <BookCover url={book.coverUrl} size="large" /> : null}
       <ScreenHeader title={book.title} subtitle={book.authors.join(', ') || undefined} />
 
       <View style={styles.group}>
@@ -63,6 +67,13 @@ export default function BookScreen() {
         ) : null}
         <DetailRow label="Formato" value={FORMAT_LABELS[book.format]} />
         {book.totalPages ? <DetailRow label="Páginas" value={String(book.totalPages)} /> : null}
+        {book.isbn ? <DetailRow label="ISBN" value={book.isbn} /> : null}
+        {book.genres.length > 0 ? (
+          <DetailRow label="Gêneros" value={book.genres.join(', ')} />
+        ) : null}
+        {book.timesRead > 1 ? (
+          <DetailRow label="Lido" value={`${book.timesRead} vezes`} />
+        ) : null}
         {book.startedOn ? (
           <DetailRow label="Começou em" value={formatDateBr(book.startedOn)} />
         ) : null}
@@ -74,10 +85,17 @@ export default function BookScreen() {
         ) : null}
         {book.rating ? <DetailRow label="Nota" value={`${book.rating} de 5`} /> : null}
         {book.status === 'read' && !book.finishedOn ? (
-          <Text variant="caption" color="textSecondary">
-            Sem a data de término, o livro não entra na contagem de lidos do ano. Você pode
-            informá-la em Editar.
-          </Text>
+          <>
+            <Text variant="caption" color="textSecondary">
+              Sem a data de término, o livro não entra na contagem de lidos do ano. Você pode
+              informá-la em Editar.
+            </Text>
+            <Button
+              label="Terminei hoje"
+              variant="secondary"
+              onPress={() => setFinishedToday(db, book.readingId)}
+            />
+          </>
         ) : null}
       </Card>
 
@@ -117,7 +135,20 @@ export default function BookScreen() {
         variant={book.status === 'reading' ? 'secondary' : 'primary'}
         onPress={() => router.push({ pathname: '/livro/[id]/editar', params: { id } })}
       />
-      <Button label="Excluir livro" variant="secondary" onPress={() => confirmDelete(book)} />
+      {book.status === 'read' ? (
+        <Button
+          label="Começar releitura"
+          variant="secondary"
+          onPress={() =>
+            router.replace({ pathname: '/livro/[id]', params: { id: startReread(db, book) } })
+          }
+        />
+      ) : null}
+      <Button
+        label={book.readingCount > 1 ? 'Excluir esta leitura' : 'Excluir livro'}
+        variant="secondary"
+        onPress={() => confirmDelete(book)}
+      />
     </ScrollView>
   );
 }
@@ -126,7 +157,9 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
       <Text color="textSecondary">{label}</Text>
-      <Text variant="bodyStrong">{value}</Text>
+      <Text variant="bodyStrong" style={styles.value}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -178,9 +211,12 @@ function confirmDeleteSession(session: ExistingSession) {
 }
 
 function confirmDelete(book: ReadingDetails) {
+  const reread = book.readingCount > 1;
   Alert.alert(
-    `Excluir "${book.title}"?`,
-    'O livro e todas as sessões de leitura dele serão apagados. Isso também muda suas estatísticas.',
+    reread ? 'Excluir esta leitura?' : `Excluir "${book.title}"?`,
+    reread
+      ? 'As sessões desta leitura serão apagadas, o que muda suas estatísticas. O livro e as outras leituras dele continuam.'
+      : 'O livro e todas as sessões de leitura dele serão apagados. Isso também muda suas estatísticas.',
     [
       { text: 'Cancelar', style: 'cancel' },
       {
@@ -188,7 +224,7 @@ function confirmDelete(book: ReadingDetails) {
         style: 'destructive',
         onPress: () => {
           router.dismissTo('/estante');
-          deleteBook(db, book.bookId);
+          deleteReading(db, book);
         },
       },
     ],
@@ -199,5 +235,6 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.md, gap: Spacing.md },
   group: { gap: Spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
+  value: { flexShrink: 1, textAlign: 'right' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
 });

@@ -20,7 +20,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   Radius,
-  Fonts,
   Spacing,
   Typography,
   useColors,
@@ -51,24 +50,16 @@ export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: st
 type ScreenProps = {
   title: string;
   subtitle?: string;
-  /** Botão ou ação ao lado do título */
-  action?: ReactNode;
   children?: ReactNode;
 };
 
 /** Tela com rolagem, margens e título no padrão do app. */
-export function Screen({ title, subtitle, action, children }: ScreenProps) {
+export function Screen({ title, subtitle, children }: ScreenProps) {
   const colors = useColors();
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={styles.screenContent}>
-        <View style={styles.screenHeaderRow}>
-          <View style={styles.screenHeader}>
-            <Text variant="title">{title}</Text>
-            {subtitle ? <Text color="textSecondary">{subtitle}</Text> : null}
-          </View>
-          {action}
-        </View>
+        <ScreenHeader title={title} subtitle={subtitle} />
         {children}
       </ScrollView>
     </SafeAreaView>
@@ -121,65 +112,83 @@ export function Button({ label, variant = 'primary', style, ...rest }: ButtonPro
   );
 }
 
-/** Campo de texto com rótulo opcional. */
-export function TextField({
-  label,
-  style,
-  ...rest
-}: TextInputProps & { label?: string }) {
+type ChipOption<T extends string> = { value: T; label: string };
+
+/** Opções lado a lado em que só uma fica marcada (filtros e escolhas de formulário). */
+export function ChipGroup<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly ChipOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
   const colors = useColors();
   return (
-    <View style={styles.field}>
-      {label ? (
-        <Text variant="caption" color="textSecondary">
-          {label}
-        </Text>
-      ) : null}
-      <TextInput
-        placeholderTextColor={colors.textSecondary}
-        selectionColor={colors.primary}
-        style={[
-          styles.input,
-          { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text },
-          style,
-        ]}
-        {...rest}
-      />
+    <View accessibilityRole="radiogroup" style={styles.chips}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            aria-checked={selected}
+            onPress={() => onChange(option.value)}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: selected ? colors.primary : colors.surface,
+                borderColor: selected ? colors.primary : colors.border,
+              },
+            ]}>
+            <Text variant="caption" color={selected ? 'onPrimary' : 'text'}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-/** Opção selecionável em forma de pílula (filtros, status, formato). */
-export function Chip({
-  label,
-  selected,
-  onPress,
-}: {
+type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
+  hint?: string;
+  error?: string;
+};
+
+/** Campo de texto com rótulo, dica e mensagem de erro. */
+export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
   const colors = useColors();
+  const message = error ?? hint;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        selected
-          ? { backgroundColor: colors.primary, borderColor: colors.primary }
-          : { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && { opacity: 0.8 },
-      ]}>
-      <RNText
-        style={[
-          Typography.caption,
-          { fontFamily: Fonts.semibold, color: selected ? colors.onPrimary : colors.text },
-        ]}>
+    <View style={styles.field}>
+      <Text variant="caption" color="textSecondary">
         {label}
-      </RNText>
-    </Pressable>
+      </Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={colors.textSecondary}
+        style={[
+          styles.input,
+          {
+            color: colors.text,
+            backgroundColor: colors.surface,
+            borderColor: error ? colors.accent : colors.border,
+          },
+        ]}
+        {...rest}
+      />
+      {message ? (
+        <Text
+          variant="caption"
+          color={error ? 'accentText' : 'textSecondary'}
+          accessibilityLiveRegion={error ? 'polite' : 'none'}>
+          {message}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -212,15 +221,9 @@ const styles = StyleSheet.create({
     paddingBottom: 120,
     gap: Spacing.md,
   },
-  screenHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.sm,
-    marginBottom: Spacing.sm,
-  },
   screenHeader: {
-    flex: 1,
     gap: Spacing.xs,
+    marginBottom: Spacing.sm,
   },
   card: {
     borderRadius: Radius.md,
@@ -233,21 +236,28 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: Spacing.lg,
   },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  chip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.md,
+  },
   field: {
     gap: Spacing.xs,
   },
   input: {
-    ...Typography.body,
+    fontFamily: Typography.body.fontFamily,
+    fontSize: Typography.body.fontSize,
+    minHeight: 48,
+    borderWidth: 1,
     borderRadius: Radius.sm,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  chip: {
-    borderRadius: Radius.pill,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingHorizontal: Spacing.md,
   },
   statTile: {
     flexGrow: 1,

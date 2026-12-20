@@ -2,7 +2,7 @@
 
 App de controle de leitura focado em estatísticas: você registra cada sessão de leitura em poucos segundos e o Lido mostra quantos livros leu no ano, em que dias mais lê, sua sequência de dias lendo e mais.
 
-Feito com React Native + Expo (TypeScript), Expo Router e SQLite local (sem servidor). Os dados ficam só no celular.
+Feito com React Native + Expo (TypeScript), Expo Router e SQLite local (sem servidor). Os dados ficam só no celular; a internet é usada apenas para buscar livros e capas.
 
 ## Como rodar o app no seu celular (Expo Go)
 
@@ -55,21 +55,33 @@ Enquanto o `npm start` estiver rodando, qualquer mudança que você salvar no c�
 - Se o Expo Go disser que a versão do SDK não é compatível, atualize o Expo Go na loja de apps.
 - Para recomeçar do zero, sacuda o celular para abrir o menu do Expo e toque em "Reload".
 
+## Busca de livros (chave do Google Books)
+
+A busca funciona sem configurar nada, usando a Open Library. Para usar o Google Books, que costuma ter mais livros brasileiros, é preciso uma chave gratuita:
+
+1. Entre em https://console.cloud.google.com e crie um projeto.
+2. Em **APIs e serviços > Biblioteca**, procure **Books API** e clique em **Ativar**.
+3. Em **APIs e serviços > Credenciais**, clique em **Criar credenciais > Chave de API**.
+4. Edite a chave e, em **Restrições de API**, permita só a **Books API**.
+5. Na pasta do projeto, crie um arquivo chamado `.env.local` com esta linha:
+
+   ```
+   EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY=sua_chave_aqui
+   ```
+
+6. Pare e rode `npm start` de novo.
+
+O `.env.local` não vai para o GitHub. Mas a chave fica dentro do app instalado e pode ser extraída dele, por isso a restrição do passo 4 é importante.
+
+### Livros que você já leu
+
+Um livro adicionado como **"Lido"** sem data de término não conta em nenhum ano (é histórico antigo). Se terminou agora, abra o livro e toque em **"Terminei hoje"**. Para reler, toque em **"Começar releitura"**: cada leitura tem suas próprias sessões e datas.
+
 ## Dados de exemplo
 
 Na primeira vez que o app abre em modo de desenvolvimento, ele cria **um ano de leituras fictícias** (cerca de 20 livros e algumas centenas de sessões), para você ver as estatísticas funcionando antes de ter seu próprio histórico.
 
 Na aba **Ajustes** você pode apagar tudo ou carregar os exemplos de novo.
-
-## Busca de livros
-
-A busca usa o **Google Books** e, se ele falhar ou não achar nada, a **Open Library**. Funciona sem configurar nada, mas o Google limita o número de buscas sem chave. Se começar a cair sempre na Open Library, crie uma chave gratuita no [Google Cloud Console](https://console.cloud.google.com/apis/library/books.googleapis.com) e coloque num arquivo `.env.local` na raiz do projeto (ele não vai para o Git):
-
-```
-EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY=sua-chave
-```
-
-Ao adicionar um livro como **"Já li"**, ele entra sem data de conclusão e não conta em nenhum ano (é histórico antigo). Se você terminou agora, abra o livro e toque em **"Terminei hoje"**.
 
 ## Estrutura do projeto
 
@@ -78,9 +90,9 @@ src/
   app/                 Telas (cada arquivo é uma rota do Expo Router)
     _layout.tsx        Raiz: fontes, tema, banco e navegação em pilha
     registrar.tsx      Modal "Registrar leitura"
-    buscar.tsx         Modal "Adicionar livro" (busca por título, autor ou ISBN)
-    cadastrar.tsx      Cadastro manual, quando a busca não acha o livro
-    livro/[id].tsx     Tela do livro: status, progresso, releitura e remoção
+    livro/buscar.tsx   Modal "Adicionar livro" (busca na internet)
+    livro/novo.tsx     Modal "Dados do livro" (cadastro, preenchido pela busca ou manual)
+    livro/[id]/        Detalhes do livro (index) e modal "Editar livro" (editar)
     (tabs)/            As quatro abas: Hoje, Estante, Estatísticas e Ajustes
   components/          Componentes visuais (botão, cartão, textos...)
   db/
@@ -92,10 +104,9 @@ src/
     sessions.ts        Registro de sessões de leitura
     session-plan.ts    Regras de página e horário de uma sessão nova
     stats.ts           Consultas de estatística
-    library.ts         Estante: adicionar, listar, mudar status e remover livros
     use-db-query.ts    Hook que atualiza a tela quando os dados mudam
   lib/
-    book-search.ts     Busca no Google Books, com a Open Library como reserva
+    book-search.ts     Busca no Google Books, com a Open Library de reserva
   theme/               Cores (claro e escuro), fontes e espaçamentos
 drizzle/               Migrações do banco (geradas automaticamente)
 ```
