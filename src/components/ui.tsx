@@ -38,6 +38,16 @@ export function Text({ variant = 'body', color = 'text', style, ...rest }: TextP
   return <RNText style={[Typography[variant], { color: colors[color] }, style]} {...rest} />;
 }
 
+/** Título e subtítulo no topo de uma tela. */
+export function ScreenHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <View style={styles.screenHeader}>
+      <Text variant="title">{title}</Text>
+      {subtitle ? <Text color="textSecondary">{subtitle}</Text> : null}
+    </View>
+  );
+}
+
 type ScreenProps = {
   title: string;
   subtitle?: string;

@@ -1,25 +1,65 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 
-import { Button, Card, Screen, Text } from '@/components/ui';
+import { FieldGroup, FormScreen } from '@/components/form';
+import { SessionForm } from '@/components/session-form';
+import { Button, ChipGroup, Text } from '@/components/ui';
+import { db } from '@/db/client';
+import { getActiveReadings, registerSession } from '@/db/sessions';
+import { useDbQuery } from '@/db/use-db-query';
 
-/**
- * Modal de registro de sessão. O formulário (livro, página final, minutos
- * opcionais, data) é a Semana 3 do plano; por enquanto a tela só existe para a
- * navegação ficar pronta.
- */
+/** Modal de registro de sessão. Abre no livro lido mais recentemente. */
 export default function RegisterSessionScreen() {
+  const params = useLocalSearchParams<{ leitura?: string }>();
+  const readings = useDbQuery((db) => getActiveReadings(db));
+  const [selectedId, setSelectedId] = useState(params.leitura);
+  const reading = readings.find((r) => String(r.readingId) === selectedId) ?? readings[0];
+
+  if (!reading) return <NoActiveReading />;
+
   return (
-    <Screen title="Nova sessão">
-      <Card>
-        <Text>
-          Aqui você vai registrar em poucos segundos: livro, página onde parou e, se quiser, os
-          minutos de leitura.
-        </Text>
-        <Text variant="caption" color="textSecondary">
-          O formulário chega na Semana 3.
-        </Text>
-      </Card>
-      <Button label="Fechar" variant="secondary" onPress={() => router.back()} />
-    </Screen>
+    <FormScreen>
+      {readings.length > 1 ? (
+        <FieldGroup label="Livro">
+          <ChipGroup
+            options={readings.map((r) => ({ value: String(r.readingId), label: r.title }))}
+            value={String(reading.readingId)}
+            onChange={setSelectedId}
+          />
+        </FieldGroup>
+      ) : (
+        <Text variant="heading">{reading.title}</Text>
+      )}
+      <SessionForm
+        // Trocar de livro recomeça o formulário: as páginas de um não servem para o outro.
+        key={reading.readingId}
+        reading={reading}
+        onSubmit={(input) => {
+          registerSession(db, input);
+          if (router.canGoBack()) router.back();
+          else router.replace('/');
+        }}
+      />
+    </FormScreen>
+  );
+}
+
+function NoActiveReading() {
+  return (
+    <FormScreen>
+      <Text color="textSecondary">
+        Você não tem nenhum livro em leitura. Adicione um livro ou mude o status de um que já está
+        na Estante para &quot;Lendo&quot;.
+      </Text>
+      <Button
+        label="Adicionar livro"
+        onPress={() => router.replace({ pathname: '/livro/novo', params: { status: 'reading' } })}
+      />
+      <Button
+        label="Ir para a Estante"
+        variant="secondary"
+        onPress={() => router.dismissTo('/estante')}
+      />
+    </FormScreen>
   );
 }
