@@ -308,9 +308,10 @@ function GridBook({
         .filter(Boolean)
         .join(', ')}
       style={({ pressed }) => [{ width, gap: Spacing.xs }, pressed && { opacity: 0.8 }]}>
-      <View>
+      {/* Recorta o triângulo do status no arredondamento da capa. */}
+      <View style={styles.coverClip}>
         <BookCover url={item.coverUrl} width={width} />
-        {showStatus ? <StatusBadge status={item.status} variant="dot" style={styles.dot} /> : null}
+        {showStatus ? <StatusBadge status={item.status} variant="corner" /> : null}
       </View>
       {showProgress ? <ProgressBar value={item.currentPage / item.totalPages!} /> : null}
       <Text variant="caption" numberOfLines={2} style={styles.gridTitle}>
@@ -471,5 +472,5 @@ const styles = StyleSheet.create({
   bookText: { flex: 1, gap: Spacing.sm },
   gridRow: { flexDirection: 'row', gap: Spacing.md },
   gridTitle: { fontFamily: Typography.bodyStrong.fontFamily },
-  dot: { position: 'absolute', top: Spacing.xs, right: Spacing.xs },
+  coverClip: { borderRadius: Radius.sm / 2, overflow: 'hidden' },
 });

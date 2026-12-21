@@ -32,8 +32,9 @@ export function useStatusOptions(): SelectOption<ReadingStatus>[] {
 }
 
 /**
- * Selo do status: `pill` tem ícone e nome; `dot` é só o ícone num círculo,
- * para ficar sobre a capa na grade.
+ * Selo do status: `pill` tem ícone e nome; `corner` é um triângulo com o ícone
+ * no canto superior direito da capa, na grade. Quem usa `corner` deve pô-lo
+ * dentro de uma View com `overflow: 'hidden'` e o mesmo arredondamento da capa.
  */
 export function StatusBadge({
   status,
@@ -41,30 +42,37 @@ export function StatusBadge({
   style,
 }: {
   status: ReadingStatus;
-  variant?: 'pill' | 'dot';
+  variant?: 'pill' | 'corner';
   style?: StyleProp<ViewStyle>;
 }) {
   const colors = useColors();
-  const color = colors.status[status];
 
-  if (variant === 'dot') {
+  if (variant === 'corner') {
     return (
-      <View
-        style={[styles.dot, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
-        <Ionicons name={STATUS_ICONS[status]} size={14} color={color} />
+      <View pointerEvents="none" style={[styles.corner, style]}>
+        {/* Triângulo feito com bordas: só a de cima tem cor, a da esquerda é transparente. */}
+        <View style={[styles.triangle, { borderTopColor: colors.statusFill[status] }]} />
+        <Ionicons
+          name={STATUS_ICONS[status]}
+          size={13}
+          color={colors.statusOnFill[status]}
+          style={styles.cornerIcon}
+        />
       </View>
     );
   }
 
+  // O ícone leva a cor; o nome fica na cor do texto, legível em qualquer status.
   return (
-    <View style={[styles.pill, { backgroundColor: `${color}1F` }, style]}>
-      <Ionicons name={STATUS_ICONS[status]} size={14} color={color} />
-      <Text variant="caption" style={{ color }}>
-        {statusLabel(status)}
-      </Text>
+    <View style={[styles.pill, { backgroundColor: `${colors.statusFill[status]}26` }, style]}>
+      <Ionicons name={STATUS_ICONS[status]} size={14} color={colors.status[status]} />
+      <Text variant="caption">{statusLabel(status)}</Text>
     </View>
   );
 }
+
+/** Lado do triângulo do canto da capa. */
+const CORNER = 36;
 
 const styles = StyleSheet.create({
   pill: {
@@ -76,12 +84,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
   },
-  dot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
+  corner: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: CORNER,
+    height: CORNER,
   },
+  triangle: {
+    width: 0,
+    height: 0,
+    borderTopWidth: CORNER,
+    borderLeftWidth: CORNER,
+    borderLeftColor: 'transparent',
+  },
+  cornerIcon: { position: 'absolute', top: 4, right: 4 },
 });

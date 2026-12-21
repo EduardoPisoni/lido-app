@@ -3,8 +3,9 @@
  *
  * Regra importante: não usar vermelho como cor de dados. Vermelho remete a
  * erro, principalmente em gráficos. Para destaque em gráficos use `accent`.
- * Exceção: `trendDown`, no texto das comparações negativas com o ano anterior,
- * sempre junto do sinal de menos (a cor nunca é a única pista).
+ * Exceções: `trendDown`, no texto das comparações negativas com o ano anterior,
+ * sempre junto do sinal de menos; e o status "Quero ler", sempre junto do
+ * ícone e do nome (a cor nunca é a única pista).
  */
 
 export type Palette = {
@@ -40,9 +41,19 @@ export type Palette = {
   onDanger: string;
   /** Tons do mapa de calor, do vazio (0) ao mais intenso (4) */
   heatmap: readonly [string, string, string, string, string];
-  /** Cor de cada status de leitura (ícones e selos da Estante) */
-  status: { reading: string; want_to_read: string; read: string; abandoned: string };
+  /**
+   * Status de leitura. Lido é o verde do app (o status mais importante); Lendo,
+   * amarelo; Quero ler, vermelho; Abandonado, cinza.
+   * - `status`: ícones sobre fundo claro ou escuro (contraste mínimo de 3:1)
+   * - `statusFill`: preenchimento do triângulo no canto da capa
+   * - `statusOnFill`: ícone dentro do triângulo
+   */
+  status: StatusColors;
+  statusFill: StatusColors;
+  statusOnFill: StatusColors;
 };
+
+type StatusColors = { reading: string; want_to_read: string; read: string; abandoned: string };
 
 export const Colors: { light: Palette; dark: Palette } = {
   light: {
@@ -62,7 +73,19 @@ export const Colors: { light: Palette; dark: Palette } = {
     danger: '#B3261E',
     onDanger: '#FFFFFF',
     heatmap: ['#ECE6DA', '#93B9B4', '#6C9D98', '#457F7A', '#1F5F5B'],
-    status: { reading: '#1F5F5B', want_to_read: '#8A5A12', read: '#45569A', abandoned: '#6B6A64' },
+    status: { read: '#1F5F5B', reading: '#B7791F', want_to_read: '#C0392B', abandoned: '#6B6A64' },
+    statusFill: {
+      read: '#1F5F5B',
+      reading: '#E0A243',
+      want_to_read: '#C0392B',
+      abandoned: '#7A7770',
+    },
+    statusOnFill: {
+      read: '#FFFFFF',
+      reading: '#1E2422',
+      want_to_read: '#FFFFFF',
+      abandoned: '#FFFFFF',
+    },
   },
   dark: {
     background: '#1C1C1E',
@@ -81,8 +104,23 @@ export const Colors: { light: Palette; dark: Palette } = {
     danger: '#F2B8B5',
     onDanger: '#601410',
     heatmap: ['#343437', '#446F6A', '#568A84', '#69A59E', '#7DC0B8'],
-    status: { reading: '#7DC0B8', want_to_read: '#E8B865', read: '#A9B5EA', abandoned: '#A8A49C' },
+    status: { read: '#7DC0B8', reading: '#E0A243', want_to_read: '#EF6F67', abandoned: '#A8A49C' },
+    statusFill: {
+      read: '#7DC0B8',
+      reading: '#E0A243',
+      want_to_read: '#EF6F67',
+      abandoned: '#A8A49C',
+    },
+    statusOnFill: {
+      read: '#10201E',
+      reading: '#1C1C1E',
+      want_to_read: '#1C1C1E',
+      abandoned: '#1C1C1E',
+    },
   },
 };
 
-export type ColorName = Exclude<keyof Palette, 'heatmap' | 'status'>;
+export type ColorName = Exclude<
+  keyof Palette,
+  'heatmap' | 'status' | 'statusFill' | 'statusOnFill'
+>;
