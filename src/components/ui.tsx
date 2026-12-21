@@ -56,13 +56,20 @@ type ScreenProps = {
   title: string;
   subtitle?: string;
   children?: ReactNode;
+  /**
+   * Desvia da barra de status. Só para telas sem cabeçalho (as abas já têm o
+   * cabeçalho fixo, que faz isso).
+   */
+  safeAreaTop?: boolean;
 };
 
 /** Tela com rolagem, margens e título no padrão do app. */
-export function Screen({ title, subtitle, children }: ScreenProps) {
+export function Screen({ title, subtitle, children, safeAreaTop = false }: ScreenProps) {
   const colors = useColors();
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={safeAreaTop ? ['top'] : []}
+      style={{ flex: 1, backgroundColor: colors.background }}>
       {/* No iOS a própria ScrollView desvia do teclado. */}
       <KeyboardAvoidingView
         behavior="padding"

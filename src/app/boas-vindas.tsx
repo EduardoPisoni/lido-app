@@ -31,6 +31,7 @@ export default function WelcomeScreen() {
 
   return (
     <Screen
+      safeAreaTop
       title="Boas-vindas ao Lido"
       subtitle="Registre cada leitura em poucos segundos e veja seu ano de leitura em números.">
       <Card>

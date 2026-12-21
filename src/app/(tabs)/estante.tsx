@@ -9,7 +9,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { BookCover } from '@/components/book-cover';
@@ -132,7 +131,7 @@ export default function ShelfScreen() {
     : SHELVES.find((s) => s.value === status)?.empty;
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <FlatList
         data={rows}
         keyExtractor={(row) => row.key}
@@ -208,7 +207,7 @@ export default function ShelfScreen() {
         onClose={() => setSortOpen(false)}
       />
       <QuickActions item={selected} onClose={() => setSelected(null)} />
-    </SafeAreaView>
+    </View>
   );
 }
 

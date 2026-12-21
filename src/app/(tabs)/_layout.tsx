@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { View, type ColorValue } from 'react-native';
 
+import { AppHeader } from '@/components/app-header';
 import { RegisterFab } from '@/components/register-fab';
 import { useReminderTap } from '@/lib/reminder';
 import { useWelcomeNextRoute } from '@/lib/welcome';
@@ -26,7 +27,8 @@ export default function TabsLayout() {
     <View style={{ flex: 1 }}>
       <Tabs
         screenOptions={{
-          headerShown: false,
+          // Cabeçalho fixo com a logo, igual em todas as abas.
+          header: () => <AppHeader />,
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textSecondary,
           tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
