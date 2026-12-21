@@ -1,7 +1,8 @@
 /**
  * Componentes visuais básicos, já com as cores e fontes do Lido.
  */
-import type { ReactNode } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps, ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -28,6 +29,8 @@ import {
   type ColorName,
   type TypographyVariant,
 } from '@/theme';
+
+export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 type TextProps = RNTextProps & {
   variant?: TypographyVariant;
@@ -163,6 +166,39 @@ export function ChipGroup<T extends string>({
   );
 }
 
+/** Botão só com ícone, do tamanho mínimo de toque (44 pt). */
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  selected = false,
+}: {
+  icon: IconName;
+  /** Lido pelo leitor de tela */
+  label: string;
+  onPress: () => void;
+  selected?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-selected={selected}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.iconButton,
+        {
+          backgroundColor: selected ? colors.primary : colors.surface,
+          borderColor: selected ? colors.primary : colors.border,
+        },
+        pressed && { opacity: 0.8 },
+      ]}>
+      <Ionicons name={icon} size={20} color={selected ? colors.onPrimary : colors.text} />
+    </Pressable>
+  );
+}
+
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   hint?: string;
@@ -258,6 +294,14 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: 1,
     paddingHorizontal: Spacing.md,
+  },
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   field: {
     gap: Spacing.xs,

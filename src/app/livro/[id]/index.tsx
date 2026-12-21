@@ -14,7 +14,6 @@ import {
   Text,
 } from '@/components/ui';
 import {
-  datesForStatus,
   deleteReading,
   getReadingDetails,
   setFinishedToday,
@@ -30,6 +29,7 @@ import { sessionDay, type ExistingSession } from '@/db/session-plan';
 import { deleteSession, getReadingSessions } from '@/db/sessions';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatMinutes } from '@/lib/format';
+import { deleteConfirmation, statusChangeWarning } from '@/lib/reading-actions';
 import { Spacing } from '@/theme';
 
 export default function BookScreen() {
@@ -43,7 +43,7 @@ export default function BookScreen() {
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}>
-      {book.coverUrl ? <BookCover url={book.coverUrl} size="large" /> : null}
+      <BookCover url={book.coverUrl} size="large" />
       <ScreenHeader title={book.title} subtitle={book.authors.join(', ') || undefined} />
 
       <View style={styles.group}>
@@ -169,20 +169,13 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 function changeStatus(book: ReadingDetails, next: ReadingStatus) {
   if (next === book.status) return;
 
-  const dates = datesForStatus(book, next);
-  const lost: string[] = [];
-  if (book.startedOn && !dates.startedOn) lost.push(`início (${formatDateBr(book.startedOn)})`);
-  if (book.finishedOn && !dates.finishedOn) {
-    lost.push(`término (${formatDateBr(book.finishedOn)})`);
-  }
-
   const apply = () => setReadingStatus(db, book, next);
-  if (lost.length === 0) {
+  const warning = statusChangeWarning(book, next);
+  if (!warning) {
     apply();
     return;
   }
-  const label = STATUS_OPTIONS.find((s) => s.value === next)?.label;
-  Alert.alert(`Mudar para "${label}"?`, `Será apagada a data de ${lost.join(' e de ')}.`, [
+  Alert.alert(warning.title, warning.message, [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Mudar', onPress: apply },
   ]);
@@ -205,24 +198,18 @@ function confirmDeleteSession(session: ExistingSession) {
 }
 
 function confirmDelete(book: ReadingDetails) {
-  const reread = book.readingCount > 1;
-  Alert.alert(
-    reread ? 'Excluir esta leitura?' : `Excluir "${book.title}"?`,
-    reread
-      ? 'As sessões desta leitura serão apagadas, o que muda suas estatísticas. O livro e as outras leituras dele continuam.'
-      : 'O livro e todas as sessões de leitura dele serão apagados. Isso também muda suas estatísticas.',
-    [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir',
-        style: 'destructive',
-        onPress: () => {
-          router.dismissTo('/estante');
-          deleteReading(db, book);
-        },
+  const { title, message } = deleteConfirmation(book);
+  Alert.alert(title, message, [
+    { text: 'Cancelar', style: 'cancel' },
+    {
+      text: 'Excluir',
+      style: 'destructive',
+      onPress: () => {
+        router.dismissTo('/estante');
+        deleteReading(db, book);
       },
-    ],
-  );
+    },
+  ]);
 }
 
 const styles = StyleSheet.create({

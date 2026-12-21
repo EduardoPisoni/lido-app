@@ -26,6 +26,8 @@ export type Palette = {
   accentText: string;
   /** Tons do mapa de calor, do vazio (0) ao mais intenso (4) */
   heatmap: readonly [string, string, string, string, string];
+  /** Cor de cada status de leitura (ícones e selos da Estante) */
+  status: { reading: string; want_to_read: string; read: string; abandoned: string };
 };
 
 export const Colors: { light: Palette; dark: Palette } = {
@@ -40,6 +42,7 @@ export const Colors: { light: Palette; dark: Palette } = {
     accent: '#E0A243',
     accentText: '#8A5A12',
     heatmap: ['#ECE6DA', '#93B9B4', '#6C9D98', '#457F7A', '#1F5F5B'],
+    status: { reading: '#1F5F5B', want_to_read: '#8A5A12', read: '#45569A', abandoned: '#6B6A64' },
   },
   dark: {
     background: '#1C1C1E',
@@ -52,7 +55,8 @@ export const Colors: { light: Palette; dark: Palette } = {
     accent: '#E0A243',
     accentText: '#E8B865',
     heatmap: ['#343437', '#446F6A', '#568A84', '#69A59E', '#7DC0B8'],
+    status: { reading: '#7DC0B8', want_to_read: '#E8B865', read: '#A9B5EA', abandoned: '#A8A49C' },
   },
 };
 
-export type ColorName = Exclude<keyof Palette, 'heatmap'>;
+export type ColorName = Exclude<keyof Palette, 'heatmap' | 'status'>;
