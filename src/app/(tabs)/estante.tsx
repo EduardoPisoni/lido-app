@@ -404,7 +404,11 @@ function moveLabel(from: ReadingStatus, to: ReadingStatus): string {
   }
 }
 
-type PendingConfirmation = Confirmation & { confirmLabel: string; run: () => void };
+type PendingConfirmation = Confirmation & {
+  confirmLabel: string;
+  destructive?: boolean;
+  run: () => void;
+};
 
 /**
  * Menu de ações rápidas de um livro: trocar o status ou excluir. Quando a ação
@@ -431,6 +435,8 @@ function QuickActions({ item, onClose }: { item: ShelfItem | null; onClose: () =
         actions={[
           {
             label: pending.confirmLabel,
+            icon: pending.destructive ? 'trash-outline' : undefined,
+            destructive: pending.destructive,
             onPress: () => {
               pending.run();
               close();
@@ -461,10 +467,12 @@ function QuickActions({ item, onClose }: { item: ShelfItem | null; onClose: () =
         {
           label: shown.readingCount > 1 ? 'Excluir esta leitura' : 'Excluir livro',
           icon: 'trash-outline',
+          destructive: true,
           onPress: () =>
             setPending({
               ...deleteConfirmation(shown),
               confirmLabel: 'Excluir',
+              destructive: true,
               run: () => deleteReading(db, shown),
             }),
         },

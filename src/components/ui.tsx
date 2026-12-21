@@ -103,30 +103,39 @@ export function Card({ style, ...rest }: ViewProps) {
 
 type ButtonProps = Omit<PressableProps, 'style'> & {
   label: string;
-  variant?: 'primary' | 'secondary';
+  /**
+   * `danger` (preenchido) e `dangerOutline` (só contorno): vermelhos, só para
+   * excluir. O contorno serve para exclusões menores na mesma tela que uma
+   * principal. Sempre peça confirmação antes de apagar.
+   */
+  variant?: 'primary' | 'secondary' | 'danger' | 'dangerOutline';
+  /** Ícone antes do texto, na mesma cor dele (ex.: `trash-outline` nos de excluir) */
+  icon?: IconName;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, variant = 'primary', style, ...rest }: ButtonProps) {
+export function Button({ label, variant = 'primary', icon, style, ...rest }: ButtonProps) {
   const colors = useColors();
-  const primary = variant === 'primary';
+  const look = {
+    primary: { box: { backgroundColor: colors.primary }, text: colors.onPrimary },
+    secondary: {
+      box: { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface },
+      text: colors.text,
+    },
+    danger: { box: { backgroundColor: colors.danger }, text: colors.onDanger },
+    dangerOutline: {
+      box: { borderColor: colors.danger, borderWidth: 1, backgroundColor: colors.surface },
+      text: colors.danger,
+    },
+  }[variant];
   return (
     <Pressable
       accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.button,
-        primary
-          ? { backgroundColor: colors.primary }
-          : { borderColor: colors.border, borderWidth: 1, backgroundColor: colors.surface },
-        pressed && { opacity: 0.8 },
-        style,
-      ]}
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.button, look.box, pressed && { opacity: 0.8 }, style]}
       {...rest}>
-      <RNText
-        style={[
-          Typography.bodyStrong,
-          { color: primary ? colors.onPrimary : colors.text, textAlign: 'center' },
-        ]}>
+      {icon ? <Ionicons name={icon} size={20} color={look.text} /> : null}
+      <RNText style={[Typography.bodyStrong, { color: look.text, textAlign: 'center' }]}>
         {label}
       </RNText>
     </Pressable>
@@ -286,6 +295,10 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
     borderRadius: Radius.pill,
     paddingVertical: 14,
     paddingHorizontal: Spacing.lg,
