@@ -7,7 +7,7 @@ import { Alert, AppState, Linking } from 'react-native';
 import { Button, Card, Text, TextField } from '@/components/ui';
 import { db } from '@/db/client';
 import { toLocalDateString } from '@/db/dates';
-import { exportBooks, exportSessions, type CsvExport } from '@/db/export';
+import { exportBooks, exportNotes, exportSessions, type CsvExport } from '@/db/export';
 import { deleteGoal, saveGoal } from '@/db/goals';
 import { getGoal } from '@/db/stats';
 import { useDbQuery } from '@/db/use-db-query';
@@ -238,6 +238,12 @@ export function ExportCard() {
         variant="secondary"
         disabled={busy}
         onPress={() => share('livros', exportBooks(db))}
+      />
+      <Button
+        label="Exportar anotações"
+        variant="secondary"
+        disabled={busy}
+        onPress={() => share('anotacoes', exportNotes(db))}
       />
     </Card>
   );

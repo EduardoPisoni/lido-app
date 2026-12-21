@@ -265,6 +265,11 @@ export function setReadingStatus(
     .run();
 }
 
+/** Nota de 1 a 5 da leitura; `null` tira a nota. */
+export function setRating(db: Database, readingId: number, rating: number | null) {
+  db.update(readings).set({ rating }).where(eq(readings.id, readingId)).run();
+}
+
 /** Marca que o livro lido terminou hoje. */
 export function setFinishedToday(db: Database, readingId: number) {
   db.update(readings)

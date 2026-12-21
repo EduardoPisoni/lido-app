@@ -12,6 +12,7 @@ import { currentTimeZone, toLocalDateString, utcOffsetMinutes } from './dates';
 import {
   books,
   goals,
+  notes,
   readings,
   sessions,
   type BookFormat,
@@ -77,9 +78,10 @@ export function hasAnyData(db: Database): boolean {
   return (row?.n ?? 0) > 0;
 }
 
-/** Apaga todos os dados (livros, leituras, sessões e metas). */
+/** Apaga todos os dados (livros, leituras, sessões, anotações e metas). */
 export function clearAllData(db: Database) {
   db.transaction((tx) => {
+    tx.delete(notes).run();
     tx.delete(sessions).run();
     tx.delete(readings).run();
     tx.delete(goals).run();

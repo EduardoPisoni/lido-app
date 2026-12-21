@@ -8,7 +8,7 @@ import { resetWelcome } from '@/lib/welcome';
 
 export default function SettingsScreen() {
   const confirmClear = () =>
-    Alert.alert('Apagar todos os dados?', 'Livros, leituras, sessões e metas serão apagados.', [
+    Alert.alert('Apagar todos os dados?', 'Livros, leituras, sessões, anotações e metas serão apagados.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Apagar', style: 'destructive', onPress: () => clearAllData(db) },
     ]);
