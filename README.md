@@ -83,6 +83,10 @@ Na primeira vez que o app abre em modo de desenvolvimento, ele cria **um ano de 
 
 Na aba **Ajustes** você pode apagar tudo ou carregar os exemplos de novo.
 
+## Primeira abertura
+
+Quem instala o app e ainda não tem dados vê uma tela de boas-vindas que pede a meta de livros do ano e o livro que está lendo agora. As duas coisas são opcionais. Em modo de desenvolvimento os dados de exemplo pulam essa tela; para vê-la, use **Ver boas-vindas de novo** na aba **Ajustes**.
+
 ## Meta, lembrete e exportação
 
 Tudo na aba **Ajustes**:
@@ -97,6 +101,7 @@ Tudo na aba **Ajustes**:
 src/
   app/                 Telas (cada arquivo é uma rota do Expo Router)
     _layout.tsx        Raiz: fontes, tema, banco e navegação em pilha
+    boas-vindas.tsx    Primeira abertura: meta do ano e livro atual
     registrar.tsx      Modal "Registrar leitura"
     livro/buscar.tsx   Modal "Adicionar livro" (busca na internet)
     livro/novo.tsx     Modal "Dados do livro" (cadastro, preenchido pela busca ou manual)
@@ -119,6 +124,7 @@ src/
   lib/
     book-search.ts     Busca no Google Books, com a Open Library de reserva
     reminder.ts        Lembrete diário (notificação local)
+    welcome.ts         Controla se as boas-vindas já foram vistas
     share-file.ts      Grava e compartilha os arquivos CSV
   theme/               Cores (claro e escuro), fontes e espaçamentos
 drizzle/               Migrações do banco (geradas automaticamente)

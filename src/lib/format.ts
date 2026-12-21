@@ -29,9 +29,14 @@ export function formatBooks(books: number): string {
   return `${formatNumber(books)} ${books === 1 ? 'livro' : 'livros'}`;
 }
 
+/** Deixa só os algarismos (campos numéricos). */
+export function onlyDigits(text: string): string {
+  return text.replace(/\D/g, '');
+}
+
 /** Coloca os dois-pontos enquanto a pessoa digita: "2030" vira "20:30". */
 export function maskTime(input: string): string {
-  const digits = input.replace(/\D/g, '').slice(0, 4);
+  const digits = onlyDigits(input).slice(0, 4);
   return [digits.slice(0, 2), digits.slice(2)].filter(Boolean).join(':');
 }
 

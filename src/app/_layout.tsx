@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback } from 'react';
 
 import { DatabaseProvider } from '@/db/provider';
+import { useWelcomeDone } from '@/lib/welcome';
 import { Typography, fontAssets, useColors, useIsDark, useNavigationTheme } from '@/theme';
 
 // Mantém a tela de abertura até as fontes e o banco estarem prontos.
@@ -13,7 +14,6 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const navigationTheme = useNavigationTheme();
-  const colors = useColors();
   const dark = useIsDark();
 
   const hideSplash = useCallback(() => {
@@ -26,33 +26,48 @@ export default function RootLayout() {
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <DatabaseProvider onReady={hideSplash}>
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.primary,
-            headerTitleStyle: { fontFamily: Typography.heading.fontFamily, color: colors.text },
-            contentStyle: { backgroundColor: colors.background },
-          }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="registrar"
-            options={{ presentation: 'modal', title: 'Registrar leitura' }}
-          />
-          <Stack.Screen
-            name="livro/buscar"
-            options={{ presentation: 'modal', title: 'Adicionar livro' }}
-          />
-          <Stack.Screen
-            name="livro/novo"
-            options={{ presentation: 'modal', title: 'Dados do livro' }}
-          />
-          <Stack.Screen name="livro/[id]/index" options={{ title: 'Livro' }} />
-          <Stack.Screen
-            name="livro/[id]/editar"
-            options={{ presentation: 'modal', title: 'Editar livro' }}
-          />
-        </Stack>
+        <AppStack />
       </DatabaseProvider>
     </ThemeProvider>
+  );
+}
+
+/** Navegação em pilha. Na primeira abertura só as boas-vindas ficam disponíveis. */
+function AppStack() {
+  const colors = useColors();
+  const welcomeDone = useWelcomeDone();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.background },
+        headerTintColor: colors.primary,
+        headerTitleStyle: { fontFamily: Typography.heading.fontFamily, color: colors.text },
+        contentStyle: { backgroundColor: colors.background },
+      }}>
+      <Stack.Protected guard={welcomeDone}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="registrar"
+          options={{ presentation: 'modal', title: 'Registrar leitura' }}
+        />
+        <Stack.Screen
+          name="livro/buscar"
+          options={{ presentation: 'modal', title: 'Adicionar livro' }}
+        />
+        <Stack.Screen
+          name="livro/novo"
+          options={{ presentation: 'modal', title: 'Dados do livro' }}
+        />
+        <Stack.Screen name="livro/[id]/index" options={{ title: 'Livro' }} />
+        <Stack.Screen
+          name="livro/[id]/editar"
+          options={{ presentation: 'modal', title: 'Editar livro' }}
+        />
+      </Stack.Protected>
+      <Stack.Protected guard={!welcomeDone}>
+        <Stack.Screen name="boas-vindas" options={{ headerShown: false, animation: 'fade' }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

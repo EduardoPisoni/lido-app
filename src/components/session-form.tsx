@@ -7,6 +7,7 @@ import { parseDateBr, toLocalDateString } from '@/db/dates';
 import { findNeighbors } from '@/db/session-plan';
 import { getReadingSessions, type ActiveReading, type SessionInput } from '@/db/sessions';
 import { useDbQuery } from '@/db/use-db-query';
+import { onlyDigits } from '@/lib/format';
 import { useColors } from '@/theme';
 
 type DayChoice = 'today' | 'yesterday' | 'other';
@@ -18,8 +19,6 @@ const DAY_OPTIONS: { value: DayChoice; label: string }[] = [
 ];
 
 const MINUTES_IN_DAY = 24 * 60;
-
-const onlyDigits = (text: string) => text.replace(/\D/g, '');
 
 function resolveDay(choice: DayChoice, date: string): string | null {
   if (choice === 'other') return parseDateBr(date);

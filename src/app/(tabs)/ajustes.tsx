@@ -4,6 +4,7 @@ import { ExportCard, GoalCard, ReminderCard } from '@/components/settings-cards'
 import { Button, Card, Screen, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import { clearAllData, seedSampleData } from '@/db/seed';
+import { resetWelcome } from '@/lib/welcome';
 
 export default function SettingsScreen() {
   const confirmClear = () =>
@@ -42,6 +43,9 @@ export default function SettingsScreen() {
         </Text>
         <Button label="Carregar dados de exemplo" variant="secondary" onPress={confirmSample} />
         <Button label="Apagar todos os dados" variant="secondary" onPress={confirmClear} />
+        {__DEV__ ? (
+          <Button label="Ver boas-vindas de novo" variant="secondary" onPress={resetWelcome} />
+        ) : null}
       </Card>
     </Screen>
   );
