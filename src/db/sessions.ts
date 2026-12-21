@@ -5,7 +5,7 @@ import { asc, desc, eq, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { currentTimeZone, utcOffsetMinutes } from './dates';
-import { books, readings, sessions, type BookFormat } from './schema';
+import { books, readings, sessions, type BookFormat, type SessionLocation } from './schema';
 import { findNeighbors, sessionDay, sessionStart, type ExistingSession } from './session-plan';
 
 export type ActiveReading = {
@@ -61,6 +61,8 @@ export type SessionInput = {
   /** Nula em audiobooks */
   endPage: number | null;
   durationMin: number | null;
+  /** Onde leu (opcional) */
+  location: SessionLocation | null;
   /** Marca o livro como lido */
   finished: boolean;
 };
@@ -81,6 +83,7 @@ export function registerSession(db: Database, input: SessionInput) {
         startPage: endPage === null ? null : (previous?.endPage ?? input.firstPage),
         endPage,
         durationMin: input.durationMin,
+        location: input.location,
       })
       .run();
 

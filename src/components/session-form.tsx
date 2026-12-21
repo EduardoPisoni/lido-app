@@ -2,13 +2,23 @@ import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { DateField, FieldGroup, dateError } from '@/components/form';
-import { Button, ChipGroup, Text, TextField } from '@/components/ui';
+import { Button, Card, ChipGroup, IconButton, Text, TextField } from '@/components/ui';
 import { parseDateBr, toLocalDateString } from '@/db/dates';
+import { LOCATION_OPTIONS } from '@/db/labels';
+import type { SessionLocation } from '@/db/schema';
 import { findNeighbors } from '@/db/session-plan';
 import { getReadingSessions, type ActiveReading, type SessionInput } from '@/db/sessions';
 import { useDbQuery } from '@/db/use-db-query';
 import { onlyDigits } from '@/lib/format';
-import { useColors } from '@/theme';
+import {
+  formatTimer,
+  pauseTimer,
+  resetTimer,
+  startTimer,
+  timerMinutes,
+  useReadingTimer,
+} from '@/lib/reading-timer';
+import { Spacing, Typography, useColors } from '@/theme';
 
 type DayChoice = 'today' | 'yesterday' | 'other';
 
@@ -41,12 +51,17 @@ export function SessionForm({
   const { readingId, totalPages } = reading;
   const isAudio = reading.format === 'audiobook';
   const existing = useDbQuery((db) => getReadingSessions(db, readingId));
+  const timer = useReadingTimer();
 
   const [dayChoice, setDayChoice] = useState<DayChoice>('today');
   const [date, setDate] = useState('');
   const [firstPage, setFirstPage] = useState('');
   const [endPage, setEndPage] = useState('');
-  const [minutes, setMinutes] = useState('');
+  // Se o cronômetro já contou algo (por exemplo, antes de fechar o app), começa com esse tempo.
+  const [minutes, setMinutes] = useState(() =>
+    timer.started ? String(timerMinutes(timer.elapsedMs)) : '',
+  );
+  const [location, setLocation] = useState<SessionLocation | null>(null);
   const [finished, setFinished] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -62,6 +77,29 @@ export function SessionForm({
     if (totalPages !== null) setFinished(Number(digits) === totalPages);
   };
 
+  // Com o cronômetro rodando, os minutos acompanham o tempo dele.
+  const shownMinutes = timer.running ? String(timerMinutes(timer.elapsedMs)) : minutes;
+
+  // Digitar os minutos pausa o cronômetro: o valor digitado é o que vale.
+  const changeMinutes = (text: string) => {
+    if (timer.running) pauseTimer();
+    setMinutes(onlyDigits(text));
+  };
+
+  const toggleTimer = () => {
+    if (timer.running) {
+      setMinutes(String(timerMinutes(timer.elapsedMs)));
+      pauseTimer();
+    } else {
+      startTimer();
+    }
+  };
+
+  const clearTimer = () => {
+    resetTimer();
+    setMinutes('');
+  };
+
   const changeFinished = (value: boolean) => {
     setFinished(value);
     if (value && !endPage && totalPages !== null) setEndPage(String(totalPages));
@@ -70,7 +108,7 @@ export function SessionForm({
   const submit = () => {
     const from = previous?.endPage ?? Number(firstPage);
     const to = isAudio ? null : Number(endPage);
-    const durationMin = minutes ? Number(minutes) : null;
+    const durationMin = shownMinutes ? Number(shownMinutes) : null;
 
     const found: Errors = {};
     if (dayChoice === 'other') {
@@ -99,7 +137,9 @@ export function SessionForm({
 
     // Evita registrar duas vezes com um toque repetido enquanto o modal fecha.
     setSubmitted(true);
-    onSubmit({ readingId, day, firstPage: from, endPage: to, durationMin, finished });
+    // O tempo do cronômetro foi usado nesta sessão.
+    resetTimer();
+    onSubmit({ readingId, day, firstPage: from, endPage: to, durationMin, location, finished });
   };
 
   return (
@@ -129,14 +169,22 @@ export function SessionForm({
           />
         </>
       )}
+      <TimerCard
+        running={timer.running}
+        started={timer.started}
+        elapsedMs={timer.elapsedMs}
+        onToggle={toggleTimer}
+        onReset={clearTimer}
+      />
       <TextField
         label={isAudio ? 'Minutos ouvidos' : 'Minutos de leitura (opcional)'}
-        value={minutes}
-        onChangeText={(t) => setMinutes(onlyDigits(t))}
+        value={shownMinutes}
+        onChangeText={changeMinutes}
         error={errors.minutes}
+        hint={timer.running ? 'Preenchido pelo cronômetro. Digitar aqui pausa a contagem.' : undefined}
         keyboardType="number-pad"
         maxLength={4}
-        autoFocus={isAudio}
+        autoFocus={isAudio && !timer.started}
       />
       <FieldGroup label="Quando">
         <ChipGroup options={DAY_OPTIONS} value={dayChoice} onChange={setDayChoice} />
@@ -144,6 +192,14 @@ export function SessionForm({
       {dayChoice === 'other' ? (
         <DateField label="Data da leitura" value={date} onChange={setDate} error={errors.date} />
       ) : null}
+      <FieldGroup label="Onde leu (opcional)">
+        <ChipGroup
+          options={LOCATION_OPTIONS}
+          value={location}
+          // Tocar de novo no lugar marcado desmarca.
+          onChange={(next) => setLocation(next === location ? null : next)}
+        />
+      </FieldGroup>
       <View style={styles.switchRow}>
         <Text>Terminei o livro</Text>
         <Switch
@@ -158,6 +214,57 @@ export function SessionForm({
   );
 }
 
+/**
+ * Cronômetro da sessão. Continua contando com o app fechado; o tempo fica
+ * guardado até salvar a leitura ou zerar.
+ */
+function TimerCard({
+  running,
+  started,
+  elapsedMs,
+  onToggle,
+  onReset,
+}: {
+  running: boolean;
+  started: boolean;
+  elapsedMs: number;
+  onToggle: () => void;
+  onReset: () => void;
+}) {
+  if (!started) {
+    return (
+      <Button
+        label="Iniciar cronômetro"
+        variant="secondary"
+        icon="timer-outline"
+        onPress={onToggle}
+      />
+    );
+  }
+  return (
+    <Card style={styles.timer}>
+      <View style={styles.timerText}>
+        <Text
+          accessibilityRole="timer"
+          accessibilityLabel={`Cronômetro: ${formatTimer(elapsedMs)}${running ? '' : ', pausado'}`}
+          style={styles.timerValue}>
+          {formatTimer(elapsedMs)}
+        </Text>
+        <Text variant="caption" color="textSecondary">
+          {running ? 'Contando. Pode bloquear a tela.' : 'Pausado'}
+        </Text>
+      </View>
+      <IconButton
+        icon={running ? 'pause' : 'play'}
+        label={running ? 'Pausar cronômetro' : 'Continuar cronômetro'}
+        selected={running}
+        onPress={onToggle}
+      />
+      <IconButton icon="refresh" label="Zerar cronômetro" onPress={onReset} />
+    </Card>
+  );
+}
+
 function startHint(previousPage: number | null, totalPages: number | null): string | undefined {
   const total = totalPages === null ? '' : ` de ${totalPages}`;
   if (previousPage !== null) return `Você estava na página ${previousPage}${total}.`;
@@ -165,6 +272,10 @@ function startHint(previousPage: number | null, totalPages: number | null): stri
 }
 
 const styles = StyleSheet.create({
+  timer: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  timerText: { flex: 1 },
+  // Números de largura fixa, para o tempo não "tremer" a cada segundo.
+  timerValue: { ...Typography.number, fontVariant: ['tabular-nums'] },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
