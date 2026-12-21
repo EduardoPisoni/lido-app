@@ -22,24 +22,46 @@ export type YearSummary = {
   pagesRead: number;
   minutesRead: number;
   daysRead: number;
+  sessions: number;
+  /** Dias com alguma sessão com página (base do ritmo em páginas por dia) */
+  pagedDays: number;
+  /** Sessões com página (audiobooks ficam de fora) */
+  pagedSessions: number;
+  /** Sessões com a duração registrada */
+  timedSessions: number;
 };
 
+/** Resumo do ano inteiro. */
 export function getYearSummary(db: Database, year: number): YearSummary {
-  const y = String(year);
+  return getSummaryBetween(db, `${year}-01-01`, `${year}-12-31`);
+}
+
+/**
+ * Resumo de um período, de `from` a `to` (AAAA-MM-DD, os dois incluídos). Livros
+ * contam pela data de término; sessões, pelo dia local.
+ */
+export function getSummaryBetween(db: Database, from: string, to: string): YearSummary {
   const [bookRow] = db
     .select({ n: sql<number>`count(*)` })
     .from(readings)
-    .where(and(eq(readings.status, 'read'), sql`substr(${readings.finishedOn}, 1, 4) = ${y}`))
+    .where(
+      and(eq(readings.status, 'read'), sql`${readings.finishedOn} between ${from} and ${to}`),
+    )
     .all();
 
+  const day = sql`date(${localStart})`;
   const [sessionRow] = db
     .select({
       pages: sql<number>`coalesce(sum(${pagesInSession}), 0)`,
       minutes: sql<number>`coalesce(sum(${sessions.durationMin}), 0)`,
-      days: sql<number>`count(distinct date(${localStart}))`,
+      days: sql<number>`count(distinct ${day})`,
+      sessions: sql<number>`count(*)`,
+      pagedDays: sql<number>`count(distinct case when ${sessions.endPage} is not null then ${day} end)`,
+      pagedSessions: sql<number>`count(${sessions.endPage})`,
+      timedSessions: sql<number>`count(${sessions.durationMin})`,
     })
     .from(sessions)
-    .where(sql`strftime('%Y', ${localStart}) = ${y}`)
+    .where(sql`${day} between ${from} and ${to}`)
     .all();
 
   return {
@@ -47,7 +69,45 @@ export function getYearSummary(db: Database, year: number): YearSummary {
     pagesRead: sessionRow?.pages ?? 0,
     minutesRead: sessionRow?.minutes ?? 0,
     daysRead: sessionRow?.days ?? 0,
+    sessions: sessionRow?.sessions ?? 0,
+    pagedDays: sessionRow?.pagedDays ?? 0,
+    pagedSessions: sessionRow?.pagedSessions ?? 0,
+    timedSessions: sessionRow?.timedSessions ?? 0,
   };
+}
+
+export type FinishedDay = { day: string; title: string };
+
+/** Livros terminados no ano, com o dia do término, em ordem de data. */
+export function getFinishedDays(db: Database, year: number): FinishedDay[] {
+  return db
+    .select({ day: sql<string>`${readings.finishedOn}`, title: books.title })
+    .from(readings)
+    .innerJoin(books, eq(books.id, readings.bookId))
+    .where(
+      and(
+        eq(readings.status, 'read'),
+        sql`substr(${readings.finishedOn}, 1, 4) = ${String(year)}`,
+      ),
+    )
+    .orderBy(readings.finishedOn, readings.id)
+    .all();
+}
+
+/** Gêneros de cada livro terminado no ano (uma lista por leitura terminada). */
+export function getFinishedGenres(db: Database, year: number): string[][] {
+  return db
+    .select({ genres: books.genres })
+    .from(readings)
+    .innerJoin(books, eq(books.id, readings.bookId))
+    .where(
+      and(
+        eq(readings.status, 'read'),
+        sql`substr(${readings.finishedOn}, 1, 4) = ${String(year)}`,
+      ),
+    )
+    .all()
+    .map((r) => r.genres);
 }
 
 /** Quanto foi lido em cada dia do ano, só dos dias com leitura. Base de todos os gráficos. */

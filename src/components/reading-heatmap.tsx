@@ -10,6 +10,7 @@ import {
 
 import { Text } from '@/components/ui';
 import { formatDateBr } from '@/db/dates';
+import type { FinishedDay } from '@/db/stats';
 import {
   HEAT_LIMITS,
   heatLevel,
@@ -31,10 +32,12 @@ type HeatmapProps = {
   lastDay: string;
   daily: DailyReading[];
   metric: Metric;
+  /** Livros terminados no ano: esses dias ficam com a cor de destaque */
+  finished: FinishedDay[];
 };
 
 /** Mapa de calor do ano: uma coluna por semana, uma célula por dia. */
-export function ReadingHeatmap({ year, lastDay, daily, metric }: HeatmapProps) {
+export function ReadingHeatmap({ year, lastDay, daily, metric, finished }: HeatmapProps) {
   const colors = useColors();
   const scroll = useRef<ScrollViewInstance>(null);
   const [selected, setSelected] = useState<{ week: number; weekday: number } | null>(null);
@@ -43,6 +46,10 @@ export function ReadingHeatmap({ year, lastDay, daily, metric }: HeatmapProps) {
   const byDay = new Map(daily.map((d) => [d.day, d]));
   const selectedDay = selected ? weeks[selected.week][selected.weekday] : null;
   const yearInProgress = !lastDay.endsWith('-12-31');
+  const finishedByDay = new Map<string, string[]>();
+  for (const { day, title } of finished) {
+    finishedByDay.set(day, [...(finishedByDay.get(day) ?? []), title]);
+  }
 
   // As células são pequenas demais para um toque cada; o mapa inteiro recebe o toque.
   // A posição vem do início do toque (na web, o fim não a informa), mas o dia só é
@@ -83,11 +90,18 @@ export function ReadingHeatmap({ year, lastDay, daily, metric }: HeatmapProps) {
               accessibilityRole="image"
               accessibilityLabel={`Mapa de calor de ${year}: ${daily.length} ${
                 daily.length === 1 ? 'dia' : 'dias'
-              } com leitura`}
+              } com leitura, ${finished.length} ${
+                finished.length === 1 ? 'livro terminado' : 'livros terminados'
+              }`}
               testID="heatmap"
               onPressIn={rememberTouch}
               onPress={selectTouched}>
-              <HeatmapCells weeks={weeks} byDay={byDay} metric={metric} />
+              <HeatmapCells
+                weeks={weeks}
+                byDay={byDay}
+                metric={metric}
+                finishedDays={finishedByDay}
+              />
               {selected ? (
                 <View
                   pointerEvents="none"
@@ -106,9 +120,17 @@ export function ReadingHeatmap({ year, lastDay, daily, metric }: HeatmapProps) {
         </ScrollView>
       </View>
       <HeatmapLegend metric={metric} />
+      {finished.length > 0 ? (
+        <View style={styles.legendItem}>
+          <View style={[styles.swatch, { backgroundColor: colors.accent }]} />
+          <Text variant="caption" color="textSecondary" style={styles.small}>
+            livro terminado
+          </Text>
+        </View>
+      ) : null}
       <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
         {selectedDay
-          ? describeDay(selectedDay, byDay.get(selectedDay))
+          ? describeDay(selectedDay, byDay.get(selectedDay), finishedByDay.get(selectedDay))
           : 'Toque em um dia para ver quanto você leu.'}
       </Text>
     </View>
@@ -139,10 +161,13 @@ function HeatmapCells({
   weeks,
   byDay,
   metric,
+  finishedDays,
 }: {
   weeks: (string | null)[][];
   byDay: Map<string, DailyReading>;
   metric: Metric;
+  /** Dias em que um livro foi terminado, pintados com a cor de destaque */
+  finishedDays: Map<string, string[]>;
 }) {
   const colors = useColors();
   return (
@@ -155,7 +180,12 @@ function HeatmapCells({
               style={[
                 styles.cell,
                 day
-                  ? { backgroundColor: colors.heatmap[heatLevel(byDay.get(day), metric)] }
+                  ? {
+                      backgroundColor:
+                        finishedDays.has(day)
+                          ? colors.accent
+                          : colors.heatmap[heatLevel(byDay.get(day), metric)],
+                    }
                   : null,
               ]}
             />
@@ -187,13 +217,20 @@ function HeatmapLegend({ metric }: { metric: Metric }) {
   );
 }
 
-function describeDay(day: string, reading: DailyReading | undefined): string {
-  if (!reading) return `${formatDateBr(day)}: sem leitura`;
-  const amounts = [
-    reading.pages > 0 ? formatPages(reading.pages) : null,
-    reading.minutes > 0 ? formatMinutes(reading.minutes) : null,
-  ].filter(Boolean);
-  return `${formatDateBr(day)}: ${amounts.join(' · ') || 'leitura registrada'}`;
+function describeDay(
+  day: string,
+  reading: DailyReading | undefined,
+  finishedTitles: string[] = [],
+): string {
+  const amounts = reading
+    ? [
+        reading.pages > 0 ? formatPages(reading.pages) : null,
+        reading.minutes > 0 ? formatMinutes(reading.minutes) : null,
+      ].filter(Boolean).join(' · ') || 'leitura registrada'
+    : 'sem leitura';
+  const finishedText =
+    finishedTitles.length > 0 ? ` · terminou ${finishedTitles.map((t) => `"${t}"`).join(' e ')}` : '';
+  return `${formatDateBr(day)}: ${amounts}${finishedText}`;
 }
 
 const styles = StyleSheet.create({

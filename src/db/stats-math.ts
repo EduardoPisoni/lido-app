@@ -126,3 +126,51 @@ export function booksBehindGoal(booksRead: number, target: number, today: string
   const expected = Math.floor((target * elapsed) / daysInYear);
   return Math.max(0, expected - booksRead);
 }
+
+export type GenreCount = { genre: string; count: number };
+
+/**
+ * Gêneros mais frequentes. Cada item da lista são os gêneros de um livro; um
+ * livro com dois gêneros conta nos dois, mas só uma vez em cada.
+ */
+export function topGenres(
+  bookGenres: string[][],
+  label: (genre: string) => string,
+  limit = 5,
+): GenreCount[] {
+  const counts = new Map<string, number>();
+  for (const genres of bookGenres) {
+    for (const genre of new Set(genres.map(label))) {
+      if (genre) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+    }
+  }
+  return [...counts]
+    .map(([genre, count]) => ({ genre, count }))
+    .sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre, 'pt-BR'))
+    .slice(0, limit);
+}
+
+export type ReadingPace = {
+  /** Páginas por dia em que houve leitura */
+  pagesPerDay: number | null;
+  /** Páginas por sessão, só das sessões com página (audiobooks não contam) */
+  pagesPerSession: number | null;
+  /** Minutos por sessão, só das sessões com duração registrada */
+  minutesPerSession: number | null;
+};
+
+export function readingPace(summary: {
+  pagesRead: number;
+  minutesRead: number;
+  pagedDays: number;
+  pagedSessions: number;
+  timedSessions: number;
+}): ReadingPace {
+  const ratio = (total: number, count: number) =>
+    count > 0 && total > 0 ? total / count : null;
+  return {
+    pagesPerDay: ratio(summary.pagesRead, summary.pagedDays),
+    pagesPerSession: ratio(summary.pagesRead, summary.pagedSessions),
+    minutesPerSession: ratio(summary.minutesRead, summary.timedSessions),
+  };
+}

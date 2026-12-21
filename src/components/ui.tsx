@@ -256,14 +256,27 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
   );
 }
 
-/** Número grande com legenda, usado nos resumos de estatística. */
-export function StatTile({ value, label }: { value: string | number; label: string }) {
+/** Número grande com legenda, usado nos resumos de estatística. `detail` vai numa linha abaixo. */
+export function StatTile({
+  value,
+  label,
+  detail,
+}: {
+  value: string | number;
+  label: string;
+  detail?: string;
+}) {
   return (
     <Card style={styles.statTile}>
       <Text variant="number">{value}</Text>
       <Text variant="caption" color="textSecondary">
         {label}
       </Text>
+      {detail ? (
+        <Text variant="caption" color="textSecondary">
+          {detail}
+        </Text>
+      ) : null}
     </Card>
   );
 }
