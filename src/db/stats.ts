@@ -10,7 +10,7 @@ import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
-import { books, goals, readings, sessions } from './schema';
+import { books, goals, readings, sessions, type BookFormat } from './schema';
 import type { DailyReading } from './stats-math';
 
 /** Expressão SQL com a data/hora local da sessão. */
@@ -108,48 +108,66 @@ export function getReadingDays(db: Database): string[] {
     .map((r) => r.day);
 }
 
-/** Dias seguidos com leitura até hoje (ou até ontem, se hoje ainda não leu). */
-export function getCurrentStreak(db: Database, today = new Date()): number {
+export type StreakStatus = {
+  /** Dias seguidos com leitura até hoje (ou até ontem, se hoje ainda não leu) */
+  streak: number;
+  readToday: boolean;
+};
+
+export function getStreakStatus(db: Database, today = new Date()): StreakStatus {
   const days = new Set(getReadingDays(db));
   const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  if (!days.has(toLocalDateString(cursor))) cursor.setDate(cursor.getDate() - 1);
+  const readToday = days.has(toLocalDateString(cursor));
+  if (!readToday) cursor.setDate(cursor.getDate() - 1);
   let streak = 0;
   while (days.has(toLocalDateString(cursor))) {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
   }
-  return streak;
+  return { streak, readToday };
+}
+
+/** Dias seguidos com leitura até hoje (ou até ontem, se hoje ainda não leu). */
+export function getCurrentStreak(db: Database, today = new Date()): number {
+  return getStreakStatus(db, today).streak;
 }
 
 export type CurrentReading = {
   readingId: number;
   title: string;
   authors: string[];
+  coverUrl: string | null;
+  format: BookFormat;
   totalPages: number | null;
   currentPage: number;
+  /** Páginas lidas nesta leitura, somando as sessões */
+  pagesRead: number;
+  /** Dia local (AAAA-MM-DD) da primeira sessão desta leitura */
+  firstDay: string | null;
 };
 
-/** Livro "lendo" com a sessão mais recente. */
-export function getCurrentReading(db: Database): CurrentReading | null {
-  const lastSessionAt = sql<string>`(select max(${sessions.startedAt}) from ${sessions} where ${sessions.readingId} = ${readings.id})`;
-  const lastPage = sql<number>`(select coalesce(max(${sessions.endPage}), 0) from ${sessions} where ${sessions.readingId} = ${readings.id})`;
+/** Livros "lendo", começando pelo que tem a sessão mais recente. */
+export function getCurrentReadings(db: Database): CurrentReading[] {
+  const ofReading = sql`from ${sessions} where ${sessions.readingId} = ${readings.id}`;
+  const lastSessionAt = sql<string>`(select max(${sessions.startedAt}) ${ofReading})`;
 
-  const [row] = db
+  return db
     .select({
       readingId: readings.id,
       title: books.title,
       authors: books.authors,
+      coverUrl: books.coverUrl,
+      format: sql<BookFormat>`coalesce(${readings.format}, ${books.defaultFormat})`,
       totalPages: books.totalPages,
-      currentPage: lastPage,
+      currentPage: sql<number>`(select coalesce(max(${sessions.endPage}), 0) ${ofReading})`,
+      pagesRead: sql<number>`(select coalesce(sum(${pagesInSession}), 0) ${ofReading})`,
+      firstDay: sql<string | null>`(select min(date(${localStart})) ${ofReading})`,
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
     .where(eq(readings.status, 'reading'))
     .orderBy(desc(lastSessionAt), desc(readings.createdAt))
-    .limit(1)
     .all();
-
-  return row ?? null;
 }
 
 export function getGoal(db: Database, year: number) {
