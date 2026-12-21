@@ -14,6 +14,8 @@ export type SheetAction = {
   selected?: boolean;
   /** Abre um novo grupo, com um espaço antes da opção */
   separated?: boolean;
+  /** Apaga dados: ícone e texto em vermelho */
+  destructive?: boolean;
   onPress: () => void;
 };
 
@@ -90,10 +92,14 @@ export function ActionSheet({
                 <Ionicons
                   name={action.icon}
                   size={22}
-                  color={action.iconColor ?? colors.textSecondary}
+                  color={
+                    action.destructive ? colors.danger : (action.iconColor ?? colors.textSecondary)
+                  }
                 />
               ) : null}
-              <Text variant="bodyStrong" style={styles.actionLabel}>
+              <Text
+                variant="bodyStrong"
+                style={[styles.actionLabel, action.destructive && { color: colors.danger }]}>
                 {action.label}
               </Text>
               {action.selected ? (

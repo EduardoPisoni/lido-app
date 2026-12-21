@@ -42,7 +42,12 @@ export default function SettingsScreen() {
           antes de você ter seu próprio histórico.
         </Text>
         <Button label="Carregar dados de exemplo" variant="secondary" onPress={confirmSample} />
-        <Button label="Apagar todos os dados" variant="secondary" onPress={confirmClear} />
+        <Button
+          label="Apagar todos os dados"
+          variant="danger"
+          icon="trash-outline"
+          onPress={confirmClear}
+        />
         {__DEV__ ? (
           <Button label="Ver boas-vindas de novo" variant="secondary" onPress={resetWelcome} />
         ) : null}

@@ -1,51 +1,218 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { BookCover } from '@/components/book-cover';
 import { Button, Card, ProgressBar, Screen, StatTile, Text } from '@/components/ui';
-import { getCurrentReading, getCurrentStreak, getYearSummary } from '@/db/stats';
+import { toLocalDateString } from '@/db/dates';
+import {
+  getCurrentReadings,
+  getGoal,
+  getStreakStatus,
+  getYearSummary,
+  type CurrentReading,
+} from '@/db/stats';
+import { booksBehindGoal, forecastFinish } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
-import { Spacing } from '@/theme';
+import { formatBooks, formatNumber, formatPages } from '@/lib/format';
+import { Radius, Spacing, useColors } from '@/theme';
 
 export default function TodayScreen() {
   const year = new Date().getFullYear();
-  const current = useDbQuery((db) => getCurrentReading(db));
-  const streak = useDbQuery((db) => getCurrentStreak(db));
+  const readings = useDbQuery((db) => getCurrentReadings(db));
+  const { streak, readToday } = useDbQuery((db) => getStreakStatus(db));
   const summary = useDbQuery((db) => getYearSummary(db, year));
+  const goal = useDbQuery((db) => getGoal(db, year));
+
+  // Começa no livro da sessão mais recente; a pessoa pode trocar na lista abaixo.
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const current = readings.find((r) => r.readingId === selectedId) ?? readings[0];
 
   return (
     <Screen title="Hoje" subtitle="Seu livro atual e a sequência de leitura">
-      <Card>
-        <Text variant="caption" color="textSecondary">
-          LENDO AGORA
-        </Text>
-        {current ? (
-          <>
-            <Text variant="heading">{current.title}</Text>
-            <Text color="textSecondary">{current.authors.join(', ')}</Text>
-            {current.totalPages ? (
-              <View style={styles.progress}>
-                <ProgressBar value={current.currentPage / current.totalPages} />
-                <Text variant="caption" color="textSecondary">
-                  Página {current.currentPage} de {current.totalPages}
-                </Text>
-              </View>
-            ) : null}
-          </>
-        ) : (
-          <Text color="textSecondary">Nenhum livro em leitura. Adicione um na Estante.</Text>
-        )}
-        <Button label="Registrar leitura" onPress={() => router.push('/registrar')} />
-      </Card>
+      {current ? (
+        <Card>
+          <Text variant="caption" color="textSecondary">
+            LENDO AGORA
+          </Text>
+          <CurrentBook reading={current} />
+          {readings.length > 1 ? (
+            <ReadingPicker
+              readings={readings}
+              selectedId={current.readingId}
+              onSelect={setSelectedId}
+            />
+          ) : null}
+          <Button
+            label="Registrar leitura"
+            onPress={() =>
+              router.push({ pathname: '/registrar', params: { leitura: current.readingId } })
+            }
+          />
+        </Card>
+      ) : (
+        <EmptyReading />
+      )}
+
+      {streak > 0 && !readToday ? <StreakWarning streak={streak} /> : null}
 
       <View style={styles.row}>
         <StatTile value={streak} label={streak === 1 ? 'dia seguido' : 'dias seguidos'} />
-        <StatTile value={summary.booksRead} label={`livros lidos em ${year}`} />
+        {goal ? null : (
+          <StatTile value={summary.booksRead} label={`livros lidos em ${year}`} />
+        )}
       </View>
+
+      {goal ? <GoalCard year={year} booksRead={summary.booksRead} target={goal.booksTarget} /> : null}
     </Screen>
   );
 }
 
+/** Capa, progresso e previsão do livro escolhido. Tocar abre a página do livro. */
+function CurrentBook({ reading }: { reading: CurrentReading }) {
+  // Audiobooks não registram página, então não há o que prever em páginas.
+  const forecast =
+    reading.format === 'audiobook' ? null : forecastFinish(reading, toLocalDateString(new Date()));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Abre a página do livro"
+      onPress={() =>
+        router.push({ pathname: '/livro/[id]', params: { id: reading.readingId } })
+      }
+      style={({ pressed }) => [styles.book, pressed && { opacity: 0.8 }]}>
+      <BookCover url={reading.coverUrl} size="large" />
+      <View style={styles.bookText}>
+        <Text variant="heading">{reading.title}</Text>
+        {reading.authors.length > 0 ? (
+          <Text color="textSecondary">{reading.authors.join(', ')}</Text>
+        ) : null}
+        {reading.totalPages ? (
+          <View style={styles.progress}>
+            <ProgressBar value={reading.currentPage / reading.totalPages} />
+            <Text variant="caption" color="textSecondary">
+              {`Página ${formatNumber(reading.currentPage)} de ${formatNumber(reading.totalPages)}`}
+            </Text>
+          </View>
+        ) : null}
+        {forecast ? (
+          <Text variant="caption" color="textSecondary">
+            {describeForecast(forecast.remainingPages, forecast.days)}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+function describeForecast(remainingPages: number, days: number | null): string {
+  if (remainingPages === 0) return 'Você chegou à última página.';
+  const remaining = `Faltam ${formatPages(remainingPages)}`;
+  if (days === null) return remaining;
+  return `${remaining} · ~${days === 1 ? '1 dia' : `${formatNumber(days)} dias`} no seu ritmo`;
+}
+
+/** Capas dos outros livros em leitura, para trocar o livro mostrado acima. */
+function ReadingPicker({
+  readings,
+  selectedId,
+  onSelect,
+}: {
+  readings: CurrentReading[];
+  selectedId: number;
+  onSelect: (readingId: number) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View style={styles.picker}>
+      <Text variant="caption" color="textSecondary">
+        {`Você está lendo ${readings.length} livros`}
+      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View accessibilityRole="radiogroup" style={styles.pickerRow}>
+          {readings.map((r) => {
+            const selected = r.readingId === selectedId;
+            return (
+              <Pressable
+                key={r.readingId}
+                accessibilityRole="radio"
+                accessibilityLabel={r.title}
+                aria-checked={selected}
+                onPress={() => onSelect(r.readingId)}
+                style={[
+                  styles.pickerItem,
+                  { borderColor: selected ? colors.primary : 'transparent' },
+                ]}>
+                <BookCover url={r.coverUrl} width={44} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function EmptyReading() {
+  return (
+    <Card>
+      <Text variant="caption" color="textSecondary">
+        LENDO AGORA
+      </Text>
+      <Text color="textSecondary">
+        Nenhum livro em leitura. Adicione um novo ou comece um da sua fila na Estante.
+      </Text>
+      <Button
+        label="Adicionar livro"
+        onPress={() => router.push({ pathname: '/livro/buscar', params: { status: 'reading' } })}
+      />
+      <Button label="Ir para a Estante" variant="secondary" onPress={() => router.navigate('/estante')} />
+    </Card>
+  );
+}
+
+/** Aviso de que a sequência acaba se a pessoa não ler hoje. */
+function StreakWarning({ streak }: { streak: number }) {
+  const colors = useColors();
+  return (
+    <Card style={styles.warning} accessibilityRole="alert">
+      <Ionicons name="flame" size={24} color={colors.accent} />
+      <Text style={styles.warningText}>
+        {`Leia hoje para manter sua sequência de ${streak === 1 ? '1 dia' : `${formatNumber(streak)} dias`}.`}
+      </Text>
+    </Card>
+  );
+}
+
+function GoalCard({ year, booksRead, target }: { year: number; booksRead: number; target: number }) {
+  const behind = booksBehindGoal(booksRead, target, toLocalDateString(new Date()));
+  const status =
+    booksRead >= target
+      ? 'Meta alcançada!'
+      : behind === 0
+        ? 'No ritmo para a meta.'
+        : `${formatBooks(behind)} abaixo do ritmo para a meta.`;
+  return (
+    <Card>
+      <Text variant="heading">{`Meta de ${year}`}</Text>
+      <ProgressBar value={booksRead / target} />
+      <Text color="textSecondary">{`${formatNumber(booksRead)} de ${formatBooks(target)}`}</Text>
+      <Text variant="caption" color="textSecondary">
+        {status}
+      </Text>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
-  progress: { gap: Spacing.xs, marginVertical: Spacing.sm },
+  book: { flexDirection: 'row', gap: Spacing.md },
+  bookText: { flex: 1, gap: Spacing.xs },
+  progress: { gap: Spacing.xs, marginVertical: Spacing.xs },
+  picker: { gap: Spacing.xs },
+  pickerRow: { flexDirection: 'row', gap: Spacing.sm },
+  pickerItem: { borderWidth: 2, borderRadius: Radius.sm, padding: 2 },
+  warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  warningText: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
 });

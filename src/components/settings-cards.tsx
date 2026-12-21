@@ -37,10 +37,22 @@ export function GoalCard() {
         pages={goal?.pagesTarget ?? null}
       />
       {goal ? (
-        <Button label="Remover meta" variant="secondary" onPress={() => deleteGoal(db, year)} />
+        <Button
+          label="Remover meta"
+          variant="danger"
+          icon="trash-outline"
+          onPress={() => confirmRemoveGoal(year)}
+        />
       ) : null}
     </Card>
   );
+}
+
+function confirmRemoveGoal(year: number) {
+  Alert.alert(`Remover a meta de ${year}?`, 'O progresso deixa de aparecer em Hoje e em Estatísticas.', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Remover', style: 'destructive', onPress: () => deleteGoal(db, year) },
+  ]);
 }
 
 function GoalForm({

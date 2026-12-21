@@ -119,7 +119,8 @@ export default function BookScreen() {
           <Text color="textSecondary">{describeSession(lastSession)}</Text>
           <Button
             label="Excluir última sessão"
-            variant="secondary"
+            variant="dangerOutline"
+            icon="trash-outline"
             onPress={() => confirmDeleteSession(lastSession)}
           />
         </Card>
@@ -147,7 +148,8 @@ export default function BookScreen() {
       ) : null}
       <Button
         label={book.readingCount > 1 ? 'Excluir esta leitura' : 'Excluir livro'}
-        variant="secondary"
+        variant="danger"
+        icon="trash-outline"
         onPress={() => confirmDelete(book)}
       />
     </ScrollView>

@@ -79,3 +79,50 @@ export function heatLevel(reading: DailyReading | undefined, metric: Metric): nu
   const above = HEAT_LIMITS[metric].filter((limit) => reading[metric] > limit).length;
   return 1 + above;
 }
+
+/** Dias de `from` até `to`, contando os dois (o mesmo dia dá 1). */
+export function daysInclusive(from: string, to: string): number {
+  return Math.round((toUtc(to) - toUtc(from)) / DAY_MS) + 1;
+}
+
+export type FinishForecast = {
+  remainingPages: number;
+  /** Dias até terminar no ritmo desta leitura; `null` sem leitura registrada para medir. */
+  days: number | null;
+};
+
+/**
+ * Quanto falta para terminar o livro. O ritmo é o desta leitura: páginas lidas
+ * divididas pelos dias desde a primeira sessão até hoje, contando os dias sem
+ * leitura. Assim a previsão não promete mais do que a pessoa costuma ler.
+ */
+export function forecastFinish(
+  reading: {
+    totalPages: number | null;
+    currentPage: number;
+    pagesRead: number;
+    firstDay: string | null;
+  },
+  today: string,
+): FinishForecast | null {
+  if (reading.totalPages === null) return null;
+  const remainingPages = Math.max(0, reading.totalPages - reading.currentPage);
+  if (reading.pagesRead <= 0 || reading.firstDay === null) return { remainingPages, days: null };
+
+  const elapsed = Math.max(1, daysInclusive(reading.firstDay, today));
+  const pace = reading.pagesRead / elapsed;
+  return { remainingPages, days: Math.ceil(remainingPages / pace) };
+}
+
+/**
+ * Comparação com a meta do ano, supondo um ritmo constante: até hoje, o
+ * esperado seria a meta vezes a fração do ano que passou. Devolve quantos
+ * livros faltam para alcançar esse esperado (0 = no ritmo ou à frente).
+ */
+export function booksBehindGoal(booksRead: number, target: number, today: string): number {
+  const year = today.slice(0, 4);
+  const daysInYear = daysInclusive(`${year}-01-01`, `${year}-12-31`);
+  const elapsed = daysInclusive(`${year}-01-01`, today);
+  const expected = Math.floor((target * elapsed) / daysInYear);
+  return Math.max(0, expected - booksRead);
+}
