@@ -11,11 +11,9 @@ import { exportBooks, exportSessions, type CsvExport } from '@/db/export';
 import { deleteGoal, saveGoal } from '@/db/goals';
 import { getGoal } from '@/db/stats';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatBooks, formatPages, maskTime, parseTime } from '@/lib/format';
+import { formatBooks, formatPages, maskTime, onlyDigits, parseTime } from '@/lib/format';
 import { canNotify, disableReminder, enableReminder, getReminderTime } from '@/lib/reminder';
 import { shareCsv } from '@/lib/share-file';
-
-const onlyDigits = (text: string) => text.replace(/\D/g, '');
 
 /** Meta de leitura do ano atual. */
 export function GoalCard() {

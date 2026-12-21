@@ -6,6 +6,7 @@ import type { BookInput } from '@/db/books';
 import { formatDateBr, parseDateBr, toLocalDateString } from '@/db/dates';
 import { FORMAT_LABELS, STATUS_OPTIONS } from '@/db/labels';
 import { BOOK_FORMATS, type BookFormat, type ReadingStatus } from '@/db/schema';
+import { onlyDigits } from '@/lib/format';
 
 const FORMAT_OPTIONS = BOOK_FORMATS.map((value) => ({ value, label: FORMAT_LABELS[value] }));
 
@@ -126,7 +127,7 @@ export function BookForm({
         <TextField
           label="Total de páginas (opcional)"
           value={pages}
-          onChangeText={(t) => setPages(t.replace(/\D/g, ''))}
+          onChangeText={(t) => setPages(onlyDigits(t))}
           error={errors.pages}
           hint="Usado para mostrar seu progresso."
           keyboardType="number-pad"
