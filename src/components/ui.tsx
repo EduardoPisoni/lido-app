@@ -256,16 +256,22 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
   );
 }
 
-/** Número grande com legenda, usado nos resumos de estatística. `detail` vai numa linha abaixo. */
+/**
+ * Número grande com legenda, usado nos resumos de estatística. `detail` vai numa
+ * linha abaixo; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
+ */
 export function StatTile({
   value,
   label,
   detail,
+  trend,
 }: {
   value: string | number;
   label: string;
   detail?: string;
+  trend?: 'up' | 'down';
 }) {
+  const colors = useColors();
   return (
     <Card style={styles.statTile}>
       <Text variant="number">{value}</Text>
@@ -273,7 +279,10 @@ export function StatTile({
         {label}
       </Text>
       {detail ? (
-        <Text variant="caption" color="textSecondary">
+        <Text
+          variant="caption"
+          color="textSecondary"
+          style={trend && { color: trend === 'up' ? colors.trendUp : colors.trendDown }}>
           {detail}
         </Text>
       ) : null}

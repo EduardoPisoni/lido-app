@@ -79,8 +79,14 @@ export default function StatsScreen() {
   );
   const genres = useDbQuery((db) => topGenres(getFinishedGenres(db, year), genreLabel));
   const pace = readingPace(summary);
+  // Texto e cor da comparação de cada quadro: verde em alta, vermelho em queda.
   const versus = (now: number, before: number | undefined) =>
-    before === undefined ? undefined : formatDelta(now - before, previousYear);
+    before === undefined
+      ? {}
+      : {
+          detail: formatDelta(now - before, previousYear),
+          trend: now > before ? ('up' as const) : now < before ? ('down' as const) : undefined,
+        };
   const goal = useDbQuery((db) => getGoal(db, year));
   const daily = useDbQuery((db) => getDailyReading(db, year));
   const finishedByMonth = useDbQuery((db) => getFinishedByMonth(db, year));
@@ -115,22 +121,22 @@ export default function StatsScreen() {
         <StatTile
           value={summary.booksRead}
           label="livros lidos"
-          detail={versus(summary.booksRead, previous?.booksRead)}
+          {...versus(summary.booksRead, previous?.booksRead)}
         />
         <StatTile
           value={formatNumber(summary.pagesRead)}
           label="páginas"
-          detail={versus(summary.pagesRead, previous?.pagesRead)}
+          {...versus(summary.pagesRead, previous?.pagesRead)}
         />
         <StatTile
           value={formatNumber(hours(summary))}
           label="horas"
-          detail={versus(hours(summary), previous ? hours(previous) : undefined)}
+          {...versus(hours(summary), previous ? hours(previous) : undefined)}
         />
         <StatTile
           value={summary.daysRead}
           label="dias com leitura"
-          detail={versus(summary.daysRead, previous?.daysRead)}
+          {...versus(summary.daysRead, previous?.daysRead)}
         />
       </View>
       {previous ? (
