@@ -196,9 +196,9 @@ function GoalCard({ year, booksRead, target }: { year: number; booksRead: number
   return (
     <Card>
       <Text variant="heading">{`Meta de ${year}`}</Text>
-      <ProgressBar value={booksRead / target} />
+      <ProgressBar goal value={booksRead / target} />
       <Text color="textSecondary">{`${formatNumber(booksRead)} de ${formatBooks(target)}`}</Text>
-      <Text variant="caption" color="textSecondary">
+      <Text variant="caption" color={booksRead >= target ? 'accentText' : 'textSecondary'}>
         {status}
       </Text>
     </Card>

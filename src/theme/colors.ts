@@ -3,6 +3,8 @@
  *
  * Regra importante: não usar vermelho como cor de dados. Vermelho remete a
  * erro, principalmente em gráficos. Para destaque em gráficos use `accent`.
+ * Exceção: `trendDown`, no texto das comparações negativas com o ano anterior,
+ * sempre junto do sinal de menos (a cor nunca é a única pista).
  */
 
 export type Palette = {
@@ -20,6 +22,14 @@ export type Palette = {
   primary: string;
   /** Texto sobre `primary` */
   onPrimary: string;
+  /** Verde mais claro: coluna selecionada nos gráficos */
+  primaryLight: string;
+  /** Cinza neutro: menor valor nos gráficos (sem vermelho, para não parecer erro) */
+  chartLow: string;
+  /** Texto de comparação positiva com o ano anterior ("+3 vs. 2025") */
+  trendUp: string;
+  /** Texto de comparação negativa com o ano anterior ("−3 vs. 2025") */
+  trendDown: string;
   /** Destaque em gráficos e conquistas */
   accent: string;
   /** Texto na cor de destaque (com contraste suficiente) */
@@ -43,6 +53,10 @@ export const Colors: { light: Palette; dark: Palette } = {
     textSecondary: '#6B6A64',
     primary: '#1F5F5B',
     onPrimary: '#FFFFFF',
+    primaryLight: '#5E9C96',
+    chartLow: '#C4C0B8',
+    trendUp: '#2F7D4A',
+    trendDown: '#C0392B',
     accent: '#E0A243',
     accentText: '#8A5A12',
     danger: '#B3261E',
@@ -58,6 +72,10 @@ export const Colors: { light: Palette; dark: Palette } = {
     textSecondary: '#A8A49C',
     primary: '#7DC0B8',
     onPrimary: '#10201E',
+    primaryLight: '#B9E0DB',
+    chartLow: '#8A8680',
+    trendUp: '#8FD19E',
+    trendDown: '#F2A8A3',
     accent: '#E0A243',
     accentText: '#E8B865',
     danger: '#F2B8B5',

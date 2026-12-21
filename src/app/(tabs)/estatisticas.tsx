@@ -11,14 +11,27 @@ import {
   getCurrentStreak,
   getDailyReading,
   getFinishedByMonth,
+  getFinishedDays,
+  getFinishedGenres,
   getGoal,
   getReadingDays,
+  getSummaryBetween,
   getYearSummary,
+  type YearSummary,
 } from '@/db/stats';
-import { longestStreak, sumByMonth, sumByWeekday, type Metric } from '@/db/stats-math';
+import {
+  longestStreak,
+  readingPace,
+  sumByMonth,
+  sumByWeekday,
+  topGenres,
+  type GenreCount,
+  type Metric,
+} from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatBooks, formatMetricShort, formatMinutes, formatNumber, formatPages } from '@/lib/format';
-import { Spacing } from '@/theme';
+import { genreLabel } from '@/lib/genres';
+import { Spacing, useColors } from '@/theme';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const WEEKDAY_NAMES = ['Domingos', 'Segundas', 'Terças', 'Quartas', 'Quintas', 'Sextas', 'Sábados'];
@@ -55,9 +68,29 @@ export default function StatsScreen() {
   // O ano escolhido pode sumir, por exemplo ao apagar todos os dados.
   const year = years.includes(chosenYear) ? chosenYear : currentYear;
   const summary = useDbQuery((db) => getYearSummary(db, year));
+  // No ano atual, compara com o mesmo trecho do ano anterior (até o mesmo dia).
+  const previousYear = year - 1;
+  const previousUntil =
+    year === currentYear ? `${previousYear}-${today.slice(5)}` : `${previousYear}-12-31`;
+  const previous = useDbQuery((db) =>
+    years.includes(previousYear)
+      ? getSummaryBetween(db, `${previousYear}-01-01`, previousUntil)
+      : null,
+  );
+  const genres = useDbQuery((db) => topGenres(getFinishedGenres(db, year), genreLabel));
+  const pace = readingPace(summary);
+  // Texto e cor da comparação de cada quadro: verde em alta, vermelho em queda.
+  const versus = (now: number, before: number | undefined) =>
+    before === undefined
+      ? {}
+      : {
+          detail: formatDelta(now - before, previousYear),
+          trend: now > before ? ('up' as const) : now < before ? ('down' as const) : undefined,
+        };
   const goal = useDbQuery((db) => getGoal(db, year));
   const daily = useDbQuery((db) => getDailyReading(db, year));
   const finishedByMonth = useDbQuery((db) => getFinishedByMonth(db, year));
+  const finishedDays = useDbQuery((db) => getFinishedDays(db, year));
 
   const months = sumByMonth(daily, metric).map((value, i) => ({
     label: MONTH_NAMES[i][0],
@@ -85,25 +118,50 @@ export default function StatsScreen() {
       ) : null}
 
       <View style={styles.grid}>
-        <StatTile value={summary.booksRead} label="livros lidos" />
-        <StatTile value={formatNumber(summary.pagesRead)} label="páginas" />
-        <StatTile value={formatNumber(Math.round(summary.minutesRead / 60))} label="horas" />
-        <StatTile value={summary.daysRead} label="dias com leitura" />
+        <StatTile
+          value={summary.booksRead}
+          label="livros lidos"
+          {...versus(summary.booksRead, previous?.booksRead)}
+        />
+        <StatTile
+          value={formatNumber(summary.pagesRead)}
+          label="páginas"
+          {...versus(summary.pagesRead, previous?.pagesRead)}
+        />
+        <StatTile
+          value={formatNumber(hours(summary))}
+          label="horas"
+          {...versus(hours(summary), previous ? hours(previous) : undefined)}
+        />
+        <StatTile
+          value={summary.daysRead}
+          label="dias com leitura"
+          {...versus(summary.daysRead, previous?.daysRead)}
+        />
       </View>
+      {previous ? (
+        <Text variant="caption" color="textSecondary">
+          {year === currentYear
+            ? `Comparado com ${previousYear} até ${formatDateBr(previousUntil)}, o mesmo trecho do ano.`
+            : `Comparado com o ano de ${previousYear} inteiro.`}
+        </Text>
+      ) : null}
 
       {goal ? (
         <Card>
           <Text variant="heading">Meta do ano</Text>
-          <ProgressBar value={summary.booksRead / goal.booksTarget} />
+          <ProgressBar goal value={summary.booksRead / goal.booksTarget} />
           <Text color="textSecondary">
             {`${formatNumber(summary.booksRead)} de ${formatBooks(goal.booksTarget)}`}
           </Text>
+          {summary.booksRead >= goal.booksTarget ? <GoalReached /> : null}
           {goal.pagesTarget ? (
             <>
-              <ProgressBar value={summary.pagesRead / goal.pagesTarget} />
+              <ProgressBar goal value={summary.pagesRead / goal.pagesTarget} />
               <Text color="textSecondary">
                 {`${formatNumber(summary.pagesRead)} de ${formatPages(goal.pagesTarget)}`}
               </Text>
+              {summary.pagesRead >= goal.pagesTarget ? <GoalReached /> : null}
             </>
           ) : null}
         </Card>
@@ -118,6 +176,16 @@ export default function StatsScreen() {
           />
         </Card>
       ) : null}
+
+      {pace.pagesPerDay !== null || pace.minutesPerSession !== null ? (
+        <PaceCard
+          pagesPerDay={pace.pagesPerDay}
+          pagesPerSession={pace.pagesPerSession}
+          minutesPerSession={pace.minutesPerSession}
+        />
+      ) : null}
+
+      {genres.length > 0 ? <GenresCard genres={genres} /> : null}
 
       {daily.length > 0 ? (
         <>
@@ -136,6 +204,7 @@ export default function StatsScreen() {
               lastDay={year === currentYear ? today : `${year}-12-31`}
               daily={daily}
               metric={metric}
+              finished={finishedDays}
             />
           </Card>
 
@@ -143,14 +212,24 @@ export default function StatsScreen() {
             <Text variant="heading">
               {metric === 'pages' ? 'Páginas por mês' : 'Tempo por mês'}
             </Text>
-            <ColumnChart key={`${year}-${metric}`} columns={months} />
+            <ColumnChart
+              key={`${year}-${metric}`}
+              columns={months}
+              // No ano atual, começa no mês atual; em anos passados, no maior.
+              initialSelected={year === currentYear ? Number(today.slice(5, 7)) - 1 : undefined}
+            />
           </Card>
 
           <Card>
             <Text variant="heading">
               {metric === 'pages' ? 'Páginas por dia da semana' : 'Tempo por dia da semana'}
             </Text>
-            <ColumnChart key={`${year}-${metric}`} columns={weekdays} />
+            <ColumnChart
+              key={`${year}-${metric}`}
+              columns={weekdays}
+              // Começa no dia da semana de hoje (0 = domingo, como as colunas).
+              initialSelected={new Date().getDay()}
+            />
           </Card>
         </>
       ) : (
@@ -161,6 +240,110 @@ export default function StatsScreen() {
 
       <StreakCard />
     </Screen>
+  );
+}
+
+function GoalReached() {
+  return (
+    <Text variant="caption" color="accentText">
+      Meta alcançada!
+    </Text>
+  );
+}
+
+const hours = (summary: YearSummary) => Math.round(summary.minutesRead / 60);
+
+/** "+3 vs. 2025", "−120 vs. 2025" ou "Igual a 2025". */
+function formatDelta(delta: number, year: number): string {
+  if (delta === 0) return `Igual a ${year}`;
+  // Sinal de menos tipográfico, que o leitor de tela lê como "menos".
+  const sign = delta > 0 ? '+' : '−';
+  return `${sign}${formatNumber(Math.abs(delta))} vs. ${year}`;
+}
+
+/** Médias do ano: quanto a pessoa costuma ler por dia e por sessão. */
+function PaceCard({
+  pagesPerDay,
+  pagesPerSession,
+  minutesPerSession,
+}: {
+  pagesPerDay: number | null;
+  pagesPerSession: number | null;
+  minutesPerSession: number | null;
+}) {
+  // Uma medida por linha: valores como "1h 5min" não cabem lado a lado em números grandes.
+  const items = [
+    pagesPerDay !== null && {
+      label: 'Páginas por dia de leitura',
+      value: formatNumber(Math.round(pagesPerDay)),
+    },
+    pagesPerSession !== null && {
+      label: 'Páginas por sessão',
+      value: formatNumber(Math.round(pagesPerSession)),
+    },
+    minutesPerSession !== null && {
+      label: 'Tempo por sessão',
+      value: formatMinutes(Math.round(minutesPerSession)),
+    },
+  ].filter((item) => item !== false);
+
+  return (
+    <Card>
+      <Text variant="heading">Ritmo</Text>
+      {items.map((item) => (
+        <View key={item.label} accessible style={styles.paceRow}>
+          <Text color="textSecondary" style={styles.paceLabel}>
+            {item.label}
+          </Text>
+          <Text variant="heading">{item.value}</Text>
+        </View>
+      ))}
+      <Text variant="caption" color="textSecondary">
+        Médias do ano. Os dias sem leitura não entram; audiobooks não contam nas páginas.
+      </Text>
+    </Card>
+  );
+}
+
+/** Gêneros dos livros terminados no ano, do mais lido para o menos. */
+function GenresCard({ genres }: { genres: GenreCount[] }) {
+  const colors = useColors();
+  const max = genres[0].count;
+  return (
+    <Card>
+      <Text variant="heading">Gêneros mais lidos</Text>
+      {genres.map(({ genre, count }) => (
+        <View
+          key={genre}
+          accessible
+          accessibilityLabel={`${genre}: ${formatBooks(count)}`}
+          style={styles.genre}>
+          <View style={styles.genreHeader}>
+            <Text style={styles.genreName} numberOfLines={1}>
+              {genre}
+            </Text>
+            <Text variant="caption" color="textSecondary">
+              {formatBooks(count)}
+            </Text>
+          </View>
+          <View style={[styles.genreTrack, { backgroundColor: colors.border }]}>
+            <View
+              style={[
+                styles.genreBar,
+                {
+                  width: `${(count / max) * 100}%`,
+                  // O mais lido fica em amarelo, como o maior valor nos gráficos.
+                  backgroundColor: count === max ? colors.accent : colors.primary,
+                },
+              ]}
+            />
+          </View>
+        </View>
+      ))}
+      <Text variant="caption" color="textSecondary">
+        Um livro com mais de um gênero conta em cada um deles.
+      </Text>
+    </Card>
   );
 }
 
@@ -201,4 +384,11 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
   streaks: { flexDirection: 'row', gap: Spacing.md },
   streak: { flex: 1 },
+  paceRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  paceLabel: { flex: 1 },
+  genre: { gap: Spacing.xs },
+  genreHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
+  genreName: { flex: 1 },
+  genreTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  genreBar: { height: '100%', borderRadius: 4 },
 });

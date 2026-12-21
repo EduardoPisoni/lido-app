@@ -256,25 +256,51 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
   );
 }
 
-/** Número grande com legenda, usado nos resumos de estatística. */
-export function StatTile({ value, label }: { value: string | number; label: string }) {
+/**
+ * Número grande com legenda, usado nos resumos de estatística. `detail` vai numa
+ * linha abaixo; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
+ */
+export function StatTile({
+  value,
+  label,
+  detail,
+  trend,
+}: {
+  value: string | number;
+  label: string;
+  detail?: string;
+  trend?: 'up' | 'down';
+}) {
+  const colors = useColors();
   return (
     <Card style={styles.statTile}>
       <Text variant="number">{value}</Text>
       <Text variant="caption" color="textSecondary">
         {label}
       </Text>
+      {detail ? (
+        <Text
+          variant="caption"
+          color="textSecondary"
+          style={trend && { color: trend === 'up' ? colors.trendUp : colors.trendDown }}>
+          {detail}
+        </Text>
+      ) : null}
     </Card>
   );
 }
 
-/** Barra de progresso simples (0 a 1). */
-export function ProgressBar({ value }: { value: number }) {
+/**
+ * Barra de progresso simples (0 a 1). Com `goal`, é a barra de uma meta: ao
+ * chegar a 100% fica amarela (cor de destaque, a das conquistas).
+ */
+export function ProgressBar({ value, goal = false }: { value: number; goal?: boolean }) {
   const colors = useColors();
   const pct = Math.max(0, Math.min(1, value)) * 100;
+  const fill = goal && value >= 1 ? colors.accent : colors.primary;
   return (
     <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
-      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: colors.primary }]} />
+      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: fill }]} />
     </View>
   );
 }

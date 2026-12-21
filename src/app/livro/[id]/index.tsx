@@ -35,6 +35,7 @@ import { sessionDay, type ExistingSession } from '@/db/session-plan';
 import { deleteSession, getReadingSessions } from '@/db/sessions';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatMinutes } from '@/lib/format';
+import { genreLabel } from '@/lib/genres';
 import { deleteConfirmation, statusChangeWarning } from '@/lib/reading-actions';
 import { Radius, Spacing, useColors } from '@/theme';
 
@@ -89,7 +90,10 @@ export default function BookScreen() {
         {book.totalPages ? <DetailRow label="Páginas" value={String(book.totalPages)} /> : null}
         {book.isbn ? <DetailRow label="ISBN" value={book.isbn} /> : null}
         {book.genres.length > 0 ? (
-          <DetailRow label="Gêneros" value={book.genres.join(', ')} />
+          <DetailRow
+            label="Gêneros"
+            value={[...new Set(book.genres.map(genreLabel))].join(', ')}
+          />
         ) : null}
         {book.timesRead > 1 ? (
           <DetailRow label="Lido" value={`${book.timesRead} vezes`} />
