@@ -95,6 +95,35 @@ Tudo na aba **Ajustes**:
 - **Lembrete diário:** uma notificação por dia no horário escolhido, agendada no próprio celular. Funciona no Expo Go.
 - **Exportar em CSV:** um arquivo com as leituras e outro com os livros, para abrir no Excel ou no Google Planilhas.
 
+## Build de teste (TestFlight e Play Console)
+
+Os builds são feitos na nuvem pelo EAS; não é preciso Xcode nem Android Studio. O `eas.json` já tem três perfis:
+
+| Perfil        | Para que serve                                                      |
+| ------------- | ------------------------------------------------------------------- |
+| `preview`     | APK para instalar direto num Android, sem passar pela loja           |
+| `production`  | Build para as lojas, com o número do build aumentado sozinho        |
+| `development` | Build de desenvolvimento, só se um dia o app precisar de código nativo que o Expo Go não tem |
+
+Na primeira vez:
+
+1. Crie uma conta gratuita em https://expo.dev e entre pelo terminal: `npx eas-cli@latest login`.
+2. Ligue o projeto à conta: `npx eas-cli@latest init`.
+3. Para o iPhone, é preciso a conta paga do Apple Developer Program. Para o Android, uma conta do Google Play Console (taxa única) com o app já criado.
+
+Depois, a cada versão de teste:
+
+```bash
+npx eas-cli@latest build --platform ios --profile production --auto-submit       # vai para o TestFlight
+npx eas-cli@latest build --platform android --profile production --auto-submit   # vai para o teste interno
+```
+
+Na primeira vez o EAS pede o login da Apple e cria os certificados sozinho. Para o Android, ele precisa de uma chave de conta de serviço do Google Play: veja https://docs.expo.dev/submit/android/. No Play Console a versão fica como rascunho no teste interno até você liberar.
+
+Para só testar num Android, sem loja: `npx eas-cli@latest build --platform android --profile preview`. No fim aparece um link para instalar o APK.
+
+O identificador do app nas lojas é `com.eduardopisoni.lido`, definido no `app.json`. Ele não pode mudar depois do primeiro envio.
+
 ## Estrutura do projeto
 
 ```

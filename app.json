@@ -8,6 +8,11 @@
     "scheme": "lido",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.eduardopisoni.lido",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "icon": {
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/ios-icon-dark.png",
@@ -15,6 +20,7 @@
       }
     },
     "android": {
+      "package": "com.eduardopisoni.lido",
       "adaptiveIcon": {
         "backgroundColor": "#1F5F5B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -49,7 +55,8 @@
           "color": "#1F5F5B",
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
