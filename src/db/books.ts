@@ -1,7 +1,7 @@
 /**
  * Livros da estante: listagem, detalhes, cadastro, edição e exclusão.
  */
-import { and, desc, eq, isNotNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, or, sql } from 'drizzle-orm';
 
 import type { CatalogBook } from '@/lib/book-search';
 
@@ -11,36 +11,44 @@ import { books, readings, sessions, type BookFormat, type ReadingStatus } from '
 
 export type ShelfItem = {
   readingId: number;
+  bookId: number;
+  status: ReadingStatus;
   title: string;
   authors: string[];
   totalPages: number | null;
   format: BookFormat;
   currentPage: number;
+  startedOn: string | null;
   finishedOn: string | null;
   coverUrl: string | null;
+  /** Leituras deste livro, contando releituras */
+  readingCount: number;
 };
 
 /**
- * Leituras com um status. Uma releitura aparece como outro item, do mesmo jeito
- * que conta nas estatísticas.
+ * Leituras com um status (ou todas, sem status). Uma releitura aparece como
+ * outro item, do mesmo jeito que conta nas estatísticas. A ordem fica por conta
+ * da tela (ver `sortShelf`).
  */
-export function getShelfItems(db: Database, status: ReadingStatus): ShelfItem[] {
+export function getShelfItems(db: Database, status?: ReadingStatus): ShelfItem[] {
   return db
     .select({
       readingId: readings.id,
+      bookId: books.id,
+      status: readings.status,
       title: books.title,
       authors: books.authors,
       totalPages: books.totalPages,
       format: sql<BookFormat>`coalesce(${readings.format}, ${books.defaultFormat})`,
       currentPage: sql<number>`(select coalesce(max(${sessions.endPage}), 0) from ${sessions} where ${sessions.readingId} = ${readings.id})`,
+      startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
       coverUrl: books.coverUrl,
+      readingCount: sql<number>`(select count(*) from ${readings} as r where r.book_id = ${books.id})`,
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
-    .where(eq(readings.status, status))
-    // Terminados mais recentes primeiro (sem data por último); nos demais, os últimos adicionados.
-    .orderBy(desc(readings.finishedOn), desc(readings.id))
+    .where(status ? eq(readings.status, status) : undefined)
     .all();
 }
 
@@ -215,7 +223,7 @@ export function updateBook(
   });
 }
 
-type ReadingDates = Pick<BookInput, 'status' | 'startedOn' | 'finishedOn'>;
+export type ReadingDates = Pick<BookInput, 'status' | 'startedOn' | 'finishedOn'>;
 
 /**
  * Datas da leitura depois de trocar o status.
