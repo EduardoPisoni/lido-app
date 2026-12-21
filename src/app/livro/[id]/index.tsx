@@ -1,15 +1,19 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
 import { BookNotFound } from '@/components/book-not-found';
+import { Select } from '@/components/select';
+import { StarRating } from '@/components/star-rating';
+import { useStatusOptions } from '@/components/status-badge';
 import {
   Button,
   Card,
-  ChipGroup,
   ProgressBar,
-  ScreenHeader,
   StatTile,
   Text,
 } from '@/components/ui';
@@ -17,43 +21,58 @@ import {
   deleteReading,
   getReadingDetails,
   setFinishedToday,
+  setRating,
   setReadingStatus,
   startReread,
   type ReadingDetails,
 } from '@/db/books';
 import { db } from '@/db/client';
-import { formatDateBr } from '@/db/dates';
-import { FORMAT_LABELS, STATUS_OPTIONS } from '@/db/labels';
-import type { ReadingStatus } from '@/db/schema';
+import { formatDateBr, toLocalDateString } from '@/db/dates';
+import { FORMAT_LABELS } from '@/db/labels';
+import { getBookNotes } from '@/db/notes';
+import type { Note } from '@/db/schema';
 import { sessionDay, type ExistingSession } from '@/db/session-plan';
 import { deleteSession, getReadingSessions } from '@/db/sessions';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatMinutes } from '@/lib/format';
 import { deleteConfirmation, statusChangeWarning } from '@/lib/reading-actions';
-import { Spacing } from '@/theme';
+import { Radius, Spacing, useColors } from '@/theme';
+
+/** Sombra leve no texto sobre a capa, para ele não se perder nas partes claras. */
+const textShadow = {
+  textShadowColor: 'rgba(0, 0, 0, 0.5)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 4,
+};
+
+/** Sessões mostradas antes de "Ver todas". */
+const RECENT_SESSIONS = 5;
 
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const book = useDbQuery((db) => getReadingDetails(db, Number(id)));
-  const lastSession = useDbQuery((db) => getReadingSessions(db, Number(id)).at(-1));
+  const sessions = useDbQuery((db) => getReadingSessions(db, Number(id)));
+  const statusOptions = useStatusOptions();
 
   if (!book) return <BookNotFound />;
 
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}>
-      <BookCover url={book.coverUrl} size="large" />
-      <ScreenHeader title={book.title} subtitle={book.authors.join(', ') || undefined} />
+      <BookHero title={book.title} authors={book.authors} coverUrl={book.coverUrl} />
 
       <View style={styles.group}>
         <Text variant="caption" color="textSecondary">
           Status
         </Text>
-        <ChipGroup
-          options={STATUS_OPTIONS}
+        <Select
+          label="Status"
+          options={statusOptions}
           value={book.status}
-          onChange={(next) => changeStatus(book, next)}
+          // Pergunta antes se a troca apagar uma data já salva.
+          confirm={(next) => statusChangeWarning(book, next)}
+          onChange={(next) => setReadingStatus(db, book, next)}
         />
       </View>
 
@@ -84,7 +103,19 @@ export default function BookScreen() {
             value={book.finishedOn ? formatDateBr(book.finishedOn) : 'Sem data'}
           />
         ) : null}
-        {book.rating ? <DetailRow label="Nota" value={`${book.rating} de 5`} /> : null}
+        {book.status === 'read' ? (
+          <View style={styles.group}>
+            <Text variant="caption" color="textSecondary">
+              Sua nota
+            </Text>
+            <StarRating
+              value={book.rating}
+              onChange={(rating) => setRating(db, book.readingId, rating)}
+            />
+          </View>
+        ) : book.rating ? (
+          <DetailRow label="Nota" value={`${book.rating} de 5`} />
+        ) : null}
         {book.status === 'read' && !book.finishedOn ? (
           <>
             <Text variant="caption" color="textSecondary">
@@ -113,18 +144,9 @@ export default function BookScreen() {
         </View>
       ) : null}
 
-      {lastSession ? (
-        <Card>
-          <Text variant="heading">Última sessão</Text>
-          <Text color="textSecondary">{describeSession(lastSession)}</Text>
-          <Button
-            label="Excluir última sessão"
-            variant="dangerOutline"
-            icon="trash-outline"
-            onPress={() => confirmDeleteSession(lastSession)}
-          />
-        </Card>
-      ) : null}
+      {sessions.length > 0 ? <SessionHistory sessions={sessions} /> : null}
+
+      <NotesSection bookId={book.bookId} readingId={book.readingId} />
 
       {book.status === 'reading' ? (
         <Button
@@ -167,20 +189,132 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Troca o status na hora, mas pergunta antes se isso apagar uma data já salva. */
-function changeStatus(book: ReadingDetails, next: ReadingStatus) {
-  if (next === book.status) return;
+/**
+ * Topo da página: a capa desfocada ocupa toda a largura como fundo, com a capa
+ * nítida, o título e o autor por cima. Um degradê escurece só a parte de baixo,
+ * onde fica o texto branco, e deixa o fundo à mostra atrás da capa. Sem capa,
+ * o fundo é a cor principal.
+ */
+function BookHero({
+  title,
+  authors,
+  coverUrl,
+}: {
+  title: string;
+  authors: string[];
+  coverUrl: string | null;
+}) {
+  const colors = useColors();
+  return (
+    <View style={[styles.hero, { backgroundColor: colors.primary }]}>
+      {coverUrl ? (
+        <Image
+          source={coverUrl}
+          contentFit="cover"
+          blurRadius={8}
+          style={StyleSheet.absoluteFill}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+      ) : null}
+      <View style={[StyleSheet.absoluteFill, styles.scrim]} />
+      <BookCover url={coverUrl} size="large" />
+      <View accessibilityRole="header" style={styles.heroText}>
+        <Text variant="title" style={styles.heroTitle}>
+          {title}
+        </Text>
+        {authors.length > 0 ? (
+          <Text style={styles.heroAuthors}>{authors.join(', ')}</Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
 
-  const apply = () => setReadingStatus(db, book, next);
-  const warning = statusChangeWarning(book, next);
-  if (!warning) {
-    apply();
-    return;
-  }
-  Alert.alert(warning.title, warning.message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Mudar', onPress: apply },
-  ]);
+/** Sessões desta leitura, da mais recente para a mais antiga. */
+function SessionHistory({ sessions }: { sessions: ExistingSession[] }) {
+  const [showAll, setShowAll] = useState(false);
+  const newestFirst = [...sessions].reverse();
+  const shown = showAll ? newestFirst : newestFirst.slice(0, RECENT_SESSIONS);
+  const last = newestFirst[0];
+
+  return (
+    <Card>
+      <Text variant="heading">Sessões</Text>
+      {shown.map((session) => (
+        <Text key={session.id} color="textSecondary">
+          {describeSession(session)}
+        </Text>
+      ))}
+      {sessions.length > RECENT_SESSIONS ? (
+        <Button
+          label={showAll ? 'Ver menos' : `Ver todas as ${sessions.length} sessões`}
+          variant="secondary"
+          onPress={() => setShowAll(!showAll)}
+        />
+      ) : null}
+      {/* Só a última sai: as páginas de cada sessão dependem de onde a anterior parou. */}
+      <Button
+        label="Excluir última sessão"
+        variant="dangerOutline"
+        icon="trash-outline"
+        onPress={() => confirmDeleteSession(last)}
+      />
+    </Card>
+  );
+}
+
+/** Anotações e citações do livro. Tocar numa delas abre para editar. */
+function NotesSection({ bookId, readingId }: { bookId: number; readingId: number }) {
+  const notes = useDbQuery((db) => getBookNotes(db, bookId));
+  const openNote = (noteId?: number) =>
+    router.push({
+      pathname: '/livro/[id]/anotacao',
+      params: noteId ? { id: readingId, nota: noteId } : { id: readingId },
+    });
+
+  return (
+    <Card>
+      <Text variant="heading">Anotações</Text>
+      {notes.length === 0 ? (
+        <Text color="textSecondary">
+          Guarde ideias e trechos favoritos. Elas ficam com o livro, inclusive nas releituras.
+        </Text>
+      ) : (
+        notes.map((note) => <NoteItem key={note.id} note={note} onPress={() => openNote(note.id)} />)
+      )}
+      <Button label="Adicionar anotação" variant="secondary" icon="add" onPress={() => openNote()} />
+    </Card>
+  );
+}
+
+function NoteItem({ note, onPress }: { note: Note; onPress: () => void }) {
+  const colors = useColors();
+  const quote = note.kind === 'quote';
+  const details = [quote ? 'Citação' : 'Anotação'];
+  if (note.page !== null) details.push(`p. ${note.page}`);
+  // created_at fica em UTC; a data mostrada é a do dia local.
+  details.push(formatDateBr(toLocalDateString(new Date(note.createdAt))));
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Abre para editar"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.note,
+        { borderLeftColor: quote ? colors.accent : colors.border },
+        pressed && { opacity: 0.8 },
+      ]}>
+      <View style={styles.noteText}>
+        <Text style={quote && styles.quote}>{quote ? `“${note.text}”` : note.text}</Text>
+        <Text variant="caption" color="textSecondary">
+          {details.join(' · ')}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+    </Pressable>
+  );
 }
 
 function describeSession(session: ExistingSession): string {
@@ -216,8 +350,37 @@ function confirmDelete(book: ReadingDetails) {
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, gap: Spacing.md },
+  // Ocupa a largura toda: anula o espaçamento da rolagem nas laterais e no topo.
+  hero: {
+    marginHorizontal: -Spacing.md,
+    marginTop: -Spacing.md,
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.lg,
+    overflow: 'hidden',
+  },
+  // Claro atrás da capa, escuro atrás do texto (o título começa por volta de 60% da altura).
+  scrim: {
+    backgroundImage:
+      'linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.2) 35%, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0.7) 100%)',
+  },
+  heroText: { alignItems: 'center', gap: Spacing.xs },
+  heroTitle: { color: '#FFFFFF', textAlign: 'center', ...textShadow },
+  heroAuthors: { color: 'rgba(255, 255, 255, 0.9)', textAlign: 'center', ...textShadow },
   group: { gap: Spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
   value: { flexShrink: 1, textAlign: 'right' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    borderLeftWidth: 3,
+    borderRadius: Radius.sm / 2,
+    paddingLeft: Spacing.md,
+    paddingVertical: Spacing.xs,
+  },
+  noteText: { flex: 1, gap: Spacing.xs },
+  quote: { fontStyle: 'italic' },
 });

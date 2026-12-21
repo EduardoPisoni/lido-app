@@ -240,6 +240,7 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
             backgroundColor: colors.surface,
             borderColor: error ? colors.accent : colors.border,
           },
+          rest.multiline && styles.multiline,
         ]}
         {...rest}
       />
@@ -333,6 +334,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: Radius.sm,
     paddingHorizontal: Spacing.md,
+  },
+  multiline: {
+    minHeight: 120,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm,
+    textAlignVertical: 'top',
   },
   statTile: {
     flexGrow: 1,

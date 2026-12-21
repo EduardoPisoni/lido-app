@@ -2,9 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { STATUS_OPTIONS } from '@/db/labels';
-import type { ReadingStatus } from '@/db/schema';
+import { READING_STATUSES, type ReadingStatus } from '@/db/schema';
 import { Radius, Spacing, useColors } from '@/theme';
 
+import type { SelectOption } from './select';
 import { Text, type IconName } from './ui';
 
 /** Ícone de cada status de leitura. A cor vem de `colors.status`. */
@@ -17,6 +18,17 @@ export const STATUS_ICONS: Record<ReadingStatus, IconName> = {
 
 export function statusLabel(status: ReadingStatus): string {
   return STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status;
+}
+
+/** Opções de status para um `Select`, com ícone e cor de cada um. */
+export function useStatusOptions(): SelectOption<ReadingStatus>[] {
+  const colors = useColors();
+  return READING_STATUSES.map((status) => ({
+    value: status,
+    label: statusLabel(status),
+    icon: STATUS_ICONS[status],
+    iconColor: colors.status[status],
+  }));
 }
 
 /**

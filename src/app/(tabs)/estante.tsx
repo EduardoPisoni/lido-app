@@ -12,6 +12,7 @@ import {
 
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { BookCover } from '@/components/book-cover';
+import { Select } from '@/components/select';
 import { STATUS_ICONS, StatusBadge, statusLabel } from '@/components/status-badge';
 import {
   Button,
@@ -20,7 +21,6 @@ import {
   ProgressBar,
   ScreenHeader,
   Text,
-  type IconName,
 } from '@/components/ui';
 import { deleteReading, getShelfItems, setReadingStatus, type ShelfItem } from '@/db/books';
 import { db } from '@/db/client';
@@ -67,7 +67,6 @@ export default function ShelfScreen() {
   const [layout, setLayout] = useStoredChoice<ShelfLayout>('lido.shelfLayout', LAYOUTS, 'list');
   const [sort, setSort] = useStoredChoice<ShelfSort>('lido.shelfSort', SHELF_SORTS, 'recent');
   const [sortOpen, setSortOpen] = useState(false);
-  const [statusOpen, setStatusOpen] = useState(false);
   const [selected, setSelected] = useState<ShelfItem | null>(null);
 
   const counts = useDbQuery((db) => getShelfCounts(db));
@@ -92,7 +91,6 @@ export default function ShelfScreen() {
   const iconOf = (filter: ShelfFilter) => (filter === 'all' ? 'albums' : STATUS_ICONS[filter]);
   const colorOf = (filter: ShelfFilter) =>
     filter === 'all' ? colors.textSecondary : colors.status[filter];
-  const current = SHELVES.find((s) => s.value === status)!;
 
   const renderRow = ({ item: row }: { item: ShelfRow }) => {
     if (row.kind === 'header') {
@@ -152,12 +150,20 @@ export default function ShelfScreen() {
               }
             />
             <View style={styles.toolbar}>
-              <StatusSelect
-                label={current.label}
-                count={countOf(status)}
-                icon={iconOf(status)}
-                iconColor={colorOf(status)}
-                onPress={() => setStatusOpen(true)}
+              <Select
+                label="Mostrar"
+                options={SHELVES.map((s, i) => ({
+                  value: s.value,
+                  label: s.label,
+                  count: countOf(s.value),
+                  icon: iconOf(s.value),
+                  iconColor: colorOf(s.value),
+                  // Os status ficam num grupo à parte, abaixo de "Todos".
+                  separated: i === 1,
+                }))}
+                value={status}
+                onChange={setStatus}
+                style={styles.select}
               />
               <IconButton
                 icon="swap-vertical"
@@ -177,23 +183,6 @@ export default function ShelfScreen() {
       />
 
       <ActionSheet
-        visible={statusOpen}
-        title="Mostrar"
-        actions={SHELVES.map((s, i) => ({
-          label: `${s.label} (${countOf(s.value)})`,
-          icon: iconOf(s.value),
-          iconColor: colorOf(s.value),
-          selected: s.value === status,
-          // Os status ficam num grupo à parte, abaixo de "Todos".
-          separated: i === 1,
-          onPress: () => {
-            setStatus(s.value);
-            setStatusOpen(false);
-          },
-        }))}
-        onClose={() => setStatusOpen(false)}
-      />
-      <ActionSheet
         visible={sortOpen}
         title="Ordenar por"
         actions={SHELF_SORTS.map((option) => ({
@@ -208,44 +197,6 @@ export default function ShelfScreen() {
       />
       <QuickActions item={selected} onClose={() => setSelected(null)} />
     </View>
-  );
-}
-
-/** Seletor de status: mostra só a opção escolhida e abre a lista ao tocar. */
-function StatusSelect({
-  label,
-  count,
-  icon,
-  iconColor,
-  onPress,
-}: {
-  label: string;
-  count: number;
-  icon: IconName;
-  iconColor: string;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Mostrando: ${label}, ${count === 1 ? '1 livro' : `${count} livros`}`}
-      accessibilityHint="Toque para escolher outro status"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.select,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && { opacity: 0.8 },
-      ]}>
-      <Ionicons name={icon} size={18} color={iconColor} />
-      <Text variant="bodyStrong" numberOfLines={1} style={styles.selectLabel}>
-        {label}
-      </Text>
-      <Text variant="caption" color="textSecondary">
-        {count}
-      </Text>
-      <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
-    </Pressable>
   );
 }
 
@@ -494,17 +445,7 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.md, paddingBottom: 120, gap: Spacing.md },
   header: { gap: Spacing.md },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  select: {
-    flex: 1,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    borderWidth: 1,
-    borderRadius: Radius.pill,
-    paddingHorizontal: Spacing.md,
-  },
-  selectLabel: { flex: 1 },
+  select: { flex: 1 },
   search: {
     minHeight: 44,
     flexDirection: 'row',

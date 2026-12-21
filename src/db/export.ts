@@ -7,7 +7,8 @@ import { toCsv } from '@/lib/csv';
 
 import type { Database } from './client';
 import { FORMAT_LABELS, STATUS_OPTIONS } from './labels';
-import { books, readings, sessions, type BookFormat } from './schema';
+import { toLocalDateString } from './dates';
+import { books, notes, readings, sessions, type BookFormat } from './schema';
 
 export type CsvExport = { content: string; rowCount: number };
 
@@ -92,6 +93,38 @@ export function exportBooks(db: Database): CsvExport {
         r.startedOn,
         r.finishedOn,
         r.rating,
+      ]),
+    ),
+  };
+}
+
+/** Uma linha por anotação ou citação, da mais antiga para a mais recente. */
+export function exportNotes(db: Database): CsvExport {
+  const rows = db
+    .select({
+      createdAt: notes.createdAt,
+      title: books.title,
+      authors: books.authors,
+      kind: notes.kind,
+      page: notes.page,
+      text: notes.text,
+    })
+    .from(notes)
+    .innerJoin(books, eq(books.id, notes.bookId))
+    .orderBy(asc(notes.createdAt), asc(notes.id))
+    .all();
+
+  return {
+    rowCount: rows.length,
+    content: toCsv(
+      ['Data', 'Livro', 'Autores', 'Tipo', 'Página', 'Texto'],
+      rows.map((r) => [
+        toLocalDateString(new Date(r.createdAt)),
+        r.title,
+        r.authors.join(', '),
+        r.kind === 'quote' ? 'Citação' : 'Anotação',
+        r.page,
+        r.text,
       ]),
     ),
   };

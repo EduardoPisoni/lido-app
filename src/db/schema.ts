@@ -1,11 +1,12 @@
 /**
  * Modelo de dados do Lido (SQLite local, via Drizzle ORM).
  *
- * São quatro tabelas:
+ * São cinco tabelas:
  * - books:    o catálogo (um livro, com título, autores, total de páginas...).
  * - readings: uma passagem do usuário por um livro. Releitura = nova linha.
  * - sessions: cada vez que o usuário leu. É a fonte de quase todas as estatísticas.
  * - goals:    meta de leitura de cada ano.
+ * - notes:    anotações e citações de um livro (valem para todas as leituras dele).
  *
  * Depois de mudar este arquivo, gere a migração com `npm run db:generate`.
  */
@@ -20,6 +21,9 @@ export type BookSource = (typeof BOOK_SOURCES)[number];
 
 export const READING_STATUSES = ['want_to_read', 'reading', 'read', 'abandoned'] as const;
 export type ReadingStatus = (typeof READING_STATUSES)[number];
+
+export const NOTE_KINDS = ['note', 'quote'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
 
 export const SESSION_LOCATIONS = ['home', 'commute', 'work', 'other'] as const;
 export type SessionLocation = (typeof SESSION_LOCATIONS)[number];
@@ -107,6 +111,22 @@ export const goals = sqliteTable('goals', {
   pagesTarget: integer('pages_target'),
 });
 
+export const notes = sqliteTable(
+  'notes',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    bookId: integer('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: NOTE_KINDS }).notNull().default('note'),
+    text: text('text').notNull(),
+    /** Página de onde veio (opcional) */
+    page: integer('page'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('notes_book_idx').on(t.bookId)],
+);
+
 export type Book = typeof books.$inferSelect;
 export type NewBook = typeof books.$inferInsert;
 export type Reading = typeof readings.$inferSelect;
@@ -114,3 +134,4 @@ export type NewReading = typeof readings.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
 export type NewSession = typeof sessions.$inferInsert;
 export type Goal = typeof goals.$inferSelect;
+export type Note = typeof notes.$inferSelect;
