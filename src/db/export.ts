@@ -6,7 +6,7 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { toCsv } from '@/lib/csv';
 
 import type { Database } from './client';
-import { FORMAT_LABELS, STATUS_OPTIONS } from './labels';
+import { FORMAT_LABELS, LOCATION_OPTIONS, STATUS_OPTIONS } from './labels';
 import { toLocalDateString } from './dates';
 import { books, notes, readings, sessions, type BookFormat } from './schema';
 
@@ -25,6 +25,7 @@ export function exportSessions(db: Database): CsvExport {
       startPage: sessions.startPage,
       endPage: sessions.endPage,
       durationMin: sessions.durationMin,
+      location: sessions.location,
     })
     .from(sessions)
     .innerJoin(readings, eq(readings.id, sessions.readingId))
@@ -35,7 +36,17 @@ export function exportSessions(db: Database): CsvExport {
   return {
     rowCount: rows.length,
     content: toCsv(
-      ['Data', 'Hora', 'Livro', 'Autores', 'Página inicial', 'Página final', 'Páginas', 'Minutos'],
+      [
+        'Data',
+        'Hora',
+        'Livro',
+        'Autores',
+        'Página inicial',
+        'Página final',
+        'Páginas',
+        'Minutos',
+        'Onde',
+      ],
       rows.map((r) => [
         r.day,
         r.time,
@@ -45,6 +56,7 @@ export function exportSessions(db: Database): CsvExport {
         r.endPage,
         r.endPage === null ? null : r.endPage - (r.startPage ?? 0),
         r.durationMin,
+        LOCATION_OPTIONS.find((l) => l.value === r.location)?.label ?? null,
       ]),
     ),
   };

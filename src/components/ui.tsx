@@ -144,14 +144,17 @@ export function Button({ label, variant = 'primary', icon, style, ...rest }: But
 
 type ChipOption<T extends string> = { value: T; label: string };
 
-/** Opções lado a lado em que só uma fica marcada (filtros e escolhas de formulário). */
+/**
+ * Opções lado a lado em que só uma fica marcada (filtros e escolhas de
+ * formulário). Com `value` nulo, nenhuma fica marcada.
+ */
 export function ChipGroup<T extends string>({
   options,
   value,
   onChange,
 }: {
   options: readonly ChipOption<T>[];
-  value: T;
+  value: T | null;
   onChange: (value: T) => void;
 }) {
   const colors = useColors();
