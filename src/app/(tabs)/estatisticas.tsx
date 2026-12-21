@@ -144,16 +144,18 @@ export default function StatsScreen() {
       {goal ? (
         <Card>
           <Text variant="heading">Meta do ano</Text>
-          <ProgressBar value={summary.booksRead / goal.booksTarget} />
+          <ProgressBar goal value={summary.booksRead / goal.booksTarget} />
           <Text color="textSecondary">
             {`${formatNumber(summary.booksRead)} de ${formatBooks(goal.booksTarget)}`}
           </Text>
+          {summary.booksRead >= goal.booksTarget ? <GoalReached /> : null}
           {goal.pagesTarget ? (
             <>
-              <ProgressBar value={summary.pagesRead / goal.pagesTarget} />
+              <ProgressBar goal value={summary.pagesRead / goal.pagesTarget} />
               <Text color="textSecondary">
                 {`${formatNumber(summary.pagesRead)} de ${formatPages(goal.pagesTarget)}`}
               </Text>
+              {summary.pagesRead >= goal.pagesTarget ? <GoalReached /> : null}
             </>
           ) : null}
         </Card>
@@ -232,6 +234,14 @@ export default function StatsScreen() {
 
       <StreakCard />
     </Screen>
+  );
+}
+
+function GoalReached() {
+  return (
+    <Text variant="caption" color="accentText">
+      Meta alcançada!
+    </Text>
   );
 }
 
@@ -314,7 +324,11 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
             <View
               style={[
                 styles.genreBar,
-                { width: `${(count / max) * 100}%`, backgroundColor: colors.primary },
+                {
+                  width: `${(count / max) * 100}%`,
+                  // O mais lido fica em amarelo, como o maior valor nos gráficos.
+                  backgroundColor: count === max ? colors.accent : colors.primary,
+                },
               ]}
             />
           </View>

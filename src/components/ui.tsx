@@ -281,13 +281,17 @@ export function StatTile({
   );
 }
 
-/** Barra de progresso simples (0 a 1). */
-export function ProgressBar({ value }: { value: number }) {
+/**
+ * Barra de progresso simples (0 a 1). Com `goal`, é a barra de uma meta: ao
+ * chegar a 100% fica amarela (cor de destaque, a das conquistas).
+ */
+export function ProgressBar({ value, goal = false }: { value: number; goal?: boolean }) {
   const colors = useColors();
   const pct = Math.max(0, Math.min(1, value)) * 100;
+  const fill = goal && value >= 1 ? colors.accent : colors.primary;
   return (
     <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
-      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: colors.primary }]} />
+      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: fill }]} />
     </View>
   );
 }
