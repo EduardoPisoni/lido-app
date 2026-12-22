@@ -3,7 +3,7 @@
 Baseado no estado do repositório em 22/12/2026: React Native + Expo, SQLite local,
 modelo com books, readings, sessions, goals e notes (anotações e citações), estatísticas com mapa de calor e
 sequência, meta anual, busca no Google Books com Open Library de reserva,
-exportação em CSV, lembrete diário, cronômetro de sessão e dados de exemplo.
+exportação em CSV, backup restaurável, importação do Goodreads, lembrete diário, cronômetro de sessão e dados de exemplo.
 
 A ordem abaixo prioriza confiança nos dados primeiro, depois crescimento e
 diferenciação. Cada item indica por que importa, o esforço aproximado e o que
@@ -11,27 +11,18 @@ ele exige do modelo atual.
 
 ## Agora: confiança
 
-### 1. Backup restaurável
-- Por que: os dados vivem só no SQLite do celular. Trocar de aparelho, perder
-  o celular ou apagar o app apaga anos de histórico. É o maior risco do app hoje.
-- Como: exportar um arquivo único com todas as tabelas (JSON versionado) e
-  importar esse arquivo restaurando tudo. A exportação em CSV atual continua
-  existindo para planilha; o backup é para restaurar.
-- Esforço: pequeno a médio. Não exige mudança de schema, só serialização e uma
-  tela de importar com confirmação.
-- Cuidado: importar deve substituir ou mesclar com regra clara, e validar a
-  versão do arquivo antes de tocar no banco.
+### 1. Backup restaurável (feito)
+- Em Ajustes, "Fazer backup" gera um JSON versionado com todas as tabelas e
+  "Restaurar backup" substitui os dados do celular pelos do arquivo, depois de
+  conferir o arquivo e pedir confirmação.
 
-### 2. Importação de Goodreads e Skoob (CSV)
-- Por que: quem já registra leitura em outro lugar não começa do zero. É a
-  funcionalidade que mais reduz atrito de adoção.
-- Como: ler o CSV exportado, mapear título, autor, ISBN, páginas, status,
-  nota e datas para books e readings. Sessões não existem nesses arquivos,
-  então o histórico importado entra como leitura com datas, sem sessões.
-- Esforço: médio. O mapeamento do Goodreads é conhecido; o do Skoob precisa
-  de um arquivo de exemplo para conferir as colunas.
-- Cuidado: deduplicar por ISBN quando houver, e mostrar um resumo do que foi
-  importado e do que foi ignorado.
+### 2. Importação do Goodreads (feito)
+- Em Ajustes, lê o CSV de "Export Library" e cria livro e leitura com status,
+  nota, formato, páginas, ISBN e data de término. Ignora livros que já estão
+  na estante. Sessões, data de início e releituras antigas não vêm no arquivo.
+- Skoob: ficou de fora. O Skoob não tem exportação oficial da estante; só
+  existem scripts de terceiros que leem as páginas do site e quebram quando
+  ele muda. Ver "Fora de escopo".
 
 ## Depois: diferenciação com o que já existe
 
@@ -78,6 +69,10 @@ ele exige do modelo atual.
 
 ## Fora de escopo por enquanto
 
+- Importação do Skoob: sem exportação oficial, não há arquivo estável para
+  ler. Volta à lista se o Skoob passar a exportar, ou se alguém mandar um
+  arquivo gerado por ferramenta de terceiros e valer a pena aceitar esse
+  formato específico.
 - Conta de usuário e sincronização em nuvem: muda a natureza do app, que hoje
   é local e privado. Só vale se o backup manual se mostrar insuficiente.
 - Rede social, seguir amigos, feed: o diferencial do Lido é estatística
@@ -88,8 +83,8 @@ ele exige do modelo atual.
 
 ## Sugestão de sequência
 
-1. Backup restaurável
-2. Importação Goodreads e Skoob
+1. ~~Backup restaurável~~ (feito)
+2. ~~Importação do Goodreads~~ (feito)
 3. Abandono e ritmo por gênero
 4. Citações recentes
 5. Resumo do ano, mirando novembro para estar pronto em dezembro
