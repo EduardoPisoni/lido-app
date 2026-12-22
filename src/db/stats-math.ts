@@ -174,3 +174,72 @@ export function readingPace(summary: {
     minutesPerSession: ratio(summary.minutesRead, summary.timedSessions),
   };
 }
+
+/** Uma leitura que acabou: terminada ou abandonada. */
+export type EndedReading = {
+  status: 'read' | 'abandoned';
+  genres: string[];
+  /** Maior página registrada nas sessões; null sem sessão com página */
+  stopPage: number | null;
+  totalPages: number | null;
+};
+
+export type AbandonCount = {
+  /** Leituras terminadas ou abandonadas */
+  ended: number;
+  abandoned: number;
+  /** abandoned / ended */
+  rate: number;
+  /**
+   * Em que fração do livro (0 a 1) a pessoa costuma parar, na média das
+   * abandonadas com página e total de páginas. null se nenhuma tiver.
+   */
+  stopShare: number | null;
+};
+
+export type GenreAbandon = AbandonCount & { genre: string };
+
+export type AbandonStats = { overall: AbandonCount; genres: GenreAbandon[] };
+
+/**
+ * Quanto a pessoa abandona, no geral e por gênero. Só entram gêneros com algum
+ * abandono, do que tem mais abandonos para o que tem menos (no empate, a maior
+ * taxa). Como em `topGenres`, um livro com dois gêneros conta nos dois.
+ */
+export function abandonStats(
+  ended: EndedReading[],
+  label: (genre: string) => string,
+  limit = 5,
+): AbandonStats {
+  const byGenre = new Map<string, EndedReading[]>();
+  for (const reading of ended) {
+    for (const genre of new Set(reading.genres.map(label))) {
+      if (!genre) continue;
+      const list = byGenre.get(genre) ?? [];
+      list.push(reading);
+      byGenre.set(genre, list);
+    }
+  }
+  const genres = [...byGenre]
+    .map(([genre, readings]) => ({ genre, ...countAbandon(readings) }))
+    .filter((g) => g.abandoned > 0)
+    .sort(
+      (a, b) =>
+        b.abandoned - a.abandoned || b.rate - a.rate || a.genre.localeCompare(b.genre, 'pt-BR'),
+    )
+    .slice(0, limit);
+  return { overall: countAbandon(ended), genres };
+}
+
+function countAbandon(readings: EndedReading[]): AbandonCount {
+  const abandoned = readings.filter((r) => r.status === 'abandoned');
+  const shares = abandoned
+    .filter((r) => r.stopPage !== null && r.totalPages !== null && r.totalPages > 0)
+    .map((r) => Math.min(1, r.stopPage! / r.totalPages!));
+  return {
+    ended: readings.length,
+    abandoned: abandoned.length,
+    rate: readings.length > 0 ? abandoned.length / readings.length : 0,
+    stopShare: shares.length > 0 ? shares.reduce((a, b) => a + b, 0) / shares.length : null,
+  };
+}

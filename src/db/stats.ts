@@ -6,12 +6,12 @@
  * pela coluna `utc_offset_min`. Assim uma leitura às 23h em Brasília continua
  * contando no mesmo dia.
  */
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
 import { books, goals, readings, sessions, type BookFormat } from './schema';
-import type { DailyReading } from './stats-math';
+import type { DailyReading, EndedReading } from './stats-math';
 
 /** Expressão SQL com a data/hora local da sessão. */
 const localStart = sql`datetime(${sessions.startedAt}, ${sessions.utcOffsetMin} || ' minutes')`;
@@ -108,6 +108,26 @@ export function getFinishedGenres(db: Database, year: number): string[][] {
     )
     .all()
     .map((r) => r.genres);
+}
+
+/**
+ * Todas as leituras terminadas ou abandonadas, de todos os anos, com a página
+ * em que pararam. Base da estatística de abandono.
+ */
+export function getEndedReadings(db: Database): EndedReading[] {
+  return db
+    .select({
+      status: sql<EndedReading['status']>`${readings.status}`,
+      genres: books.genres,
+      stopPage: sql<
+        number | null
+      >`(select max(${sessions.endPage}) from ${sessions} where ${sessions.readingId} = ${readings.id})`,
+      totalPages: books.totalPages,
+    })
+    .from(readings)
+    .innerJoin(books, eq(books.id, readings.bookId))
+    .where(inArray(readings.status, ['read', 'abandoned']))
+    .all();
 }
 
 /** Quanto foi lido em cada dia do ano, só dos dias com leitura. Base de todos os gráficos. */
