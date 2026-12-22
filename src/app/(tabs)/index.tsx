@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
+import { QuoteItem } from '@/components/quote-item';
 import { Button, Card, ProgressBar, Screen, StatTile, Text } from '@/components/ui';
 import { toLocalDateString } from '@/db/dates';
+import { getQuoteOfTheDay } from '@/db/notes';
 import {
   getCurrentReadings,
   getGoal,
@@ -24,6 +26,7 @@ export default function TodayScreen() {
   const { streak, readToday } = useDbQuery((db) => getStreakStatus(db));
   const summary = useDbQuery((db) => getYearSummary(db, year));
   const goal = useDbQuery((db) => getGoal(db, year));
+  const quote = useDbQuery((db) => getQuoteOfTheDay(db));
 
   // Começa no livro da sessão mais recente; a pessoa pode trocar na lista abaixo.
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -65,6 +68,20 @@ export default function TodayScreen() {
       </View>
 
       {goal ? <GoalCard year={year} booksRead={summary.booksRead} target={goal.booksTarget} /> : null}
+
+      {quote ? (
+        <Card>
+          <Text variant="caption" color="textSecondary">
+            CITAÇÃO DO DIA
+          </Text>
+          <QuoteItem quote={quote} />
+          <Button
+            label="Ver todas as citações"
+            variant="secondary"
+            onPress={() => router.push('/citacoes')}
+          />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
