@@ -10,6 +10,7 @@ import {
   getActiveYears,
   getCurrentStreak,
   getDailyReading,
+  getEndedReadings,
   getFinishedByMonth,
   getFinishedDays,
   getFinishedGenres,
@@ -20,11 +21,13 @@ import {
   type YearSummary,
 } from '@/db/stats';
 import {
+  abandonStats,
   longestStreak,
   readingPace,
   sumByMonth,
   sumByWeekday,
   topGenres,
+  type AbandonCount,
   type GenreCount,
   type Metric,
 } from '@/db/stats-math';
@@ -187,6 +190,8 @@ export default function StatsScreen() {
 
       {genres.length > 0 ? <GenresCard genres={genres} /> : null}
 
+      <AbandonCard />
+
       {daily.length > 0 ? (
         <>
           <ChipGroup options={METRICS} value={metric} onChange={setMetric} />
@@ -342,6 +347,70 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
       ))}
       <Text variant="caption" color="textSecondary">
         Um livro com mais de um gênero conta em cada um deles.
+      </Text>
+    </Card>
+  );
+}
+
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+/** "2 de 6 · 33%": abandonados sobre terminados ou abandonados. */
+const abandonRatio = ({ abandoned, ended, rate }: AbandonCount) =>
+  `${formatNumber(abandoned)} de ${formatNumber(ended)} · ${percent(rate)}`;
+
+/**
+ * Livros abandonados, no geral e por gênero. Não depende do ano escolhido:
+ * abandonos são poucos, e só no total dá para ver um padrão.
+ */
+function AbandonCard() {
+  const colors = useColors();
+  const { overall, genres } = useDbQuery((db) => abandonStats(getEndedReadings(db), genreLabel));
+  if (overall.abandoned === 0) return null;
+
+  return (
+    <Card>
+      <Text variant="heading">Livros abandonados</Text>
+      <Text color="textSecondary">
+        {`Você abandonou ${formatNumber(overall.abandoned)} de ${formatBooks(overall.ended)} (${percent(overall.rate)}).`}
+        {overall.stopShare !== null
+          ? ` Em média, parou em ${percent(overall.stopShare)} do livro.`
+          : ''}
+      </Text>
+      {genres.map((g) => (
+        <View
+          key={g.genre}
+          accessible
+          accessibilityLabel={`${g.genre}: ${formatNumber(g.abandoned)} de ${formatBooks(g.ended)} abandonados, ${percent(g.rate)}${
+            g.stopShare !== null ? `. Para em ${percent(g.stopShare)} do livro` : ''
+          }`}
+          style={styles.genre}>
+          <View style={styles.genreHeader}>
+            <Text style={styles.genreName} numberOfLines={1}>
+              {g.genre}
+            </Text>
+            <Text variant="caption" color="textSecondary">
+              {abandonRatio(g)}
+            </Text>
+          </View>
+          <View style={[styles.genreTrack, { backgroundColor: colors.border }]}>
+            <View
+              style={[
+                styles.genreBar,
+                { width: `${g.rate * 100}%`, backgroundColor: colors.status.abandoned },
+              ]}
+            />
+          </View>
+          {g.stopShare !== null ? (
+            <Text variant="caption" color="textSecondary">
+              {`Para em ${percent(g.stopShare)} do livro, em média`}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+      <Text variant="caption" color="textSecondary">
+        {genres.length > 0
+          ? 'Contando todos os anos. A porcentagem é sobre os livros terminados ou abandonados de cada gênero; um livro com mais de um gênero conta em cada um deles.'
+          : 'Contando todos os anos. Os livros abandonados não têm gênero cadastrado.'}
       </Text>
     </Card>
   );
