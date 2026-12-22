@@ -37,3 +37,12 @@ export async function pickTextFile(): Promise<{ text: string } | { tooLarge: tru
   if ((file.size ?? 0) > MAX_BACKUP_BYTES) return { tooLarge: true };
   return { text: await file.text() };
 }
+
+/** Abre a tela de compartilhar com uma imagem PNG já salva (ex.: o resumo do ano). */
+export async function shareImage(uri: string) {
+  await Sharing.shareAsync(uri, {
+    mimeType: 'image/png',
+    UTI: 'public.png',
+    dialogTitle: 'Compartilhar resumo do ano',
+  });
+}
