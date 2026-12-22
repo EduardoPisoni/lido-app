@@ -62,13 +62,6 @@ ele exige do modelo atual.
   Open Library.
 - Esforço: médio, envolve permissão de câmera e teste em aparelho real.
 
-### 7. Empréstimos
-- Por que: todo leitor perde livro emprestado. Registrar para quem, quando e
-  se voltou resolve uma dor real e pouco atendida.
-- Como: nova tabela loans ligada ao livro, com nome, data de saída e data de
-  devolução opcional. Aviso simples de empréstimo antigo.
-- Esforço: pequeno a médio, com migração simples.
-
 ## Ajustes rápidos
 
 Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
@@ -110,8 +103,6 @@ Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
   formato específico.
 - Conta de usuário e sincronização em nuvem: muda a natureza do app, que hoje
   é local e privado. Só vale se o backup manual se mostrar insuficiente.
-- Rede social, seguir amigos, feed: o diferencial do Lido é estatística
-  pessoal, não comunidade.
 - Recomendação de livros por algoritmo: exige catálogo e dados que o app não
   tem. Recomendação simples pelo próprio ritmo pode entrar depois, como
   estatística, não como feed.
