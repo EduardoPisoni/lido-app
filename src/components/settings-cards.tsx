@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Linking } from 'react-native';
 
-import { Button, Card, Text, TextField } from '@/components/ui';
+import { Accordion, Button, Text, TextField } from '@/components/ui';
 import { db } from '@/db/client';
 import { toLocalDateString } from '@/db/dates';
 import { exportBooks, exportNotes, exportSessions, type CsvExport } from '@/db/export';
@@ -20,15 +20,15 @@ export function GoalCard() {
   const year = new Date().getFullYear();
   const goal = useDbQuery((db) => getGoal(db, year));
   return (
-    <Card>
-      <Text variant="heading">{`Meta de ${year}`}</Text>
-      <Text color="textSecondary">
-        {goal
+    <Accordion
+      title={`Meta de ${year}`}
+      summary={
+        goal
           ? `Sua meta: ${formatBooks(goal.booksTarget)}${
               goal.pagesTarget ? ` e ${formatPages(goal.pagesTarget)}` : ''
             }.`
-          : 'Defina quantos livros quer ler e acompanhe em Estatísticas.'}
-      </Text>
+          : 'Defina quantos livros quer ler e acompanhe em Estatísticas.'
+      }>
       <GoalForm
         // Recomeça os campos se a meta mudar por fora, por exemplo ao apagar os dados.
         key={`${goal?.booksTarget}-${goal?.pagesTarget}`}
@@ -44,7 +44,7 @@ export function GoalCard() {
           onPress={() => confirmRemoveGoal(year)}
         />
       ) : null}
-    </Card>
+    </Accordion>
   );
 }
 
@@ -154,13 +154,15 @@ export function ReminderCard() {
     });
 
   return (
-    <Card>
-      <Text variant="heading">Lembrete diário</Text>
-      <Text color="textSecondary">
-        {active
-          ? `Ativo todos os dias às ${active}.`
-          : 'Receba uma notificação por dia para não esquecer de ler e registrar.'}
-      </Text>
+    <Accordion
+      title="Lembrete diário"
+      summary={
+        active
+          ? `Ativo todos os dias às ${active}.${
+              blocked ? ' Mas as notificações estão bloqueadas.' : ''
+            }`
+          : 'Receba uma notificação por dia para não esquecer de ler e registrar.'
+      }>
       {blocked ? (
         <>
           <Text color="accentText" accessibilityLiveRegion="polite">
@@ -197,7 +199,7 @@ export function ReminderCard() {
           disabled={busy}
         />
       ) : null}
-    </Card>
+    </Accordion>
   );
 }
 
@@ -221,12 +223,9 @@ export function ExportCard() {
   };
 
   return (
-    <Card>
-      <Text variant="heading">Exportar em CSV</Text>
-      <Text color="textSecondary">
-        Gera um arquivo que abre no Excel e no Google Planilhas. Você escolhe onde salvar ou para
-        quem enviar.
-      </Text>
+    <Accordion
+      title="Exportar em CSV"
+      summary="Gera um arquivo que abre no Excel e no Google Planilhas. Você escolhe onde salvar ou para quem enviar.">
       <Button
         label="Exportar leituras"
         variant="secondary"
@@ -245,6 +244,6 @@ export function ExportCard() {
         disabled={busy}
         onPress={() => share('anotacoes', exportNotes(db))}
       />
-    </Card>
+    </Accordion>
   );
 }
