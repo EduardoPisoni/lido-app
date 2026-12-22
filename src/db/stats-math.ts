@@ -243,3 +243,89 @@ function countAbandon(readings: EndedReading[]): AbandonCount {
     stopShare: shares.length > 0 ? shares.reduce((a, b) => a + b, 0) / shares.length : null,
   };
 }
+
+/** Uma sessão com os gêneros do livro, para o ritmo por gênero. */
+export type GenreSession = {
+  genres: string[];
+  /** Dia local (AAAA-MM-DD) */
+  day: string;
+  /** Páginas lidas; null em sessões sem página (audiobooks) */
+  pages: number | null;
+};
+
+/** Uma leitura terminada, com o dia em que começou (ou da primeira sessão). */
+export type FinishedSpan = { genres: string[]; startDay: string | null; finishedOn: string };
+
+export type GenrePace = {
+  genre: string;
+  /** Sessões com página */
+  sessions: number;
+  pagesPerSession: number | null;
+  /** Páginas por dia em que houve leitura de livro deste gênero */
+  pagesPerDay: number | null;
+  /** Livros terminados com início conhecido */
+  finished: number;
+  /**
+   * Dias do início ao término, contando os dois, no livro do meio (mediana):
+   * um livro esquecido por meses na mesa não puxa a conta.
+   */
+  daysToFinish: number | null;
+};
+
+/**
+ * Ritmo de leitura em cada gênero. Ficam os gêneros com mais sessões (os mais
+ * lidos); um livro com dois gêneros conta nos dois.
+ */
+export function genrePace(
+  sessions: GenreSession[],
+  finished: FinishedSpan[],
+  label: (genre: string) => string,
+  limit = 5,
+): GenrePace[] {
+  type Acc = { pages: number; sessions: number; days: Set<string>; spans: number[] };
+  const acc = new Map<string, Acc>();
+  const get = (genre: string) => {
+    let a = acc.get(genre);
+    if (!a) acc.set(genre, (a = { pages: 0, sessions: 0, days: new Set(), spans: [] }));
+    return a;
+  };
+  const labels = (genres: string[]) => [...new Set(genres.map(label))].filter(Boolean);
+
+  for (const s of sessions) {
+    if (s.pages === null) continue;
+    for (const genre of labels(s.genres)) {
+      const a = get(genre);
+      a.pages += s.pages;
+      a.sessions += 1;
+      a.days.add(s.day);
+    }
+  }
+  for (const f of finished) {
+    if (f.startDay === null || f.startDay > f.finishedOn) continue;
+    const days = daysInclusive(f.startDay, f.finishedOn);
+    for (const genre of labels(f.genres)) get(genre).spans.push(days);
+  }
+
+  return [...acc]
+    .map(([genre, a]) => ({
+      genre,
+      sessions: a.sessions,
+      pagesPerSession: a.sessions > 0 && a.pages > 0 ? a.pages / a.sessions : null,
+      pagesPerDay: a.days.size > 0 && a.pages > 0 ? a.pages / a.days.size : null,
+      finished: a.spans.length,
+      daysToFinish: median(a.spans),
+    }))
+    .filter((g) => g.pagesPerSession !== null || g.daysToFinish !== null)
+    .sort(
+      (a, b) =>
+        b.sessions - a.sessions || b.finished - a.finished || a.genre.localeCompare(b.genre, 'pt-BR'),
+    )
+    .slice(0, limit);
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}

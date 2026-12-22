@@ -11,6 +11,8 @@ import {
   getCurrentStreak,
   getDailyReading,
   getEndedReadings,
+  getFinishedSpans,
+  getGenreSessions,
   getFinishedByMonth,
   getFinishedDays,
   getFinishedGenres,
@@ -22,6 +24,7 @@ import {
 } from '@/db/stats';
 import {
   abandonStats,
+  genrePace,
   longestStreak,
   readingPace,
   sumByMonth,
@@ -29,6 +32,7 @@ import {
   topGenres,
   type AbandonCount,
   type GenreCount,
+  type GenrePace,
   type Metric,
 } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
@@ -189,6 +193,8 @@ export default function StatsScreen() {
       ) : null}
 
       {genres.length > 0 ? <GenresCard genres={genres} /> : null}
+
+      <GenrePaceCard />
 
       <AbandonCard />
 
@@ -352,6 +358,74 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
   );
 }
 
+const formatDays = (days: number) => `${formatNumber(days)} ${days === 1 ? 'dia' : 'dias'}`;
+
+/** As medidas de um gênero que dá para calcular, na ordem em que aparecem. */
+function genrePaceItems(g: GenrePace) {
+  return [
+    g.pagesPerSession !== null && {
+      value: formatNumber(Math.round(g.pagesPerSession)),
+      label: 'pág. por sessão',
+      spoken: `${formatPages(Math.round(g.pagesPerSession))} por sessão`,
+    },
+    g.pagesPerDay !== null && {
+      value: formatNumber(Math.round(g.pagesPerDay)),
+      label: 'pág. por dia',
+      spoken: `${formatPages(Math.round(g.pagesPerDay))} por dia de leitura`,
+    },
+    g.daysToFinish !== null && {
+      value: formatDays(Math.round(g.daysToFinish)),
+      label: 'para terminar',
+      spoken: `${formatDays(Math.round(g.daysToFinish))} para terminar um livro`,
+    },
+  ].filter((item) => item !== false);
+}
+
+/**
+ * Ritmo em cada um dos gêneros mais lidos. Como o abandono, conta todos os
+ * anos: num ano só, cada gênero tem poucas sessões.
+ */
+function GenrePaceCard() {
+  const genres = useDbQuery((db) =>
+    genrePace(getGenreSessions(db), getFinishedSpans(db), genreLabel),
+  );
+  if (genres.length === 0) return null;
+
+  return (
+    <Card>
+      <Text variant="heading">Ritmo por gênero</Text>
+      {genres.map((g) => {
+        const items = genrePaceItems(g);
+        return (
+          <View
+            key={g.genre}
+            accessible
+            accessibilityLabel={`${g.genre}: ${items.map((i) => i.spoken).join(', ')}`}
+            style={styles.genre}>
+            <Text variant="bodyStrong" numberOfLines={1}>
+              {g.genre}
+            </Text>
+            <View style={styles.paceValues}>
+              {items.map((item) => (
+                <View key={item.label} style={styles.paceValue}>
+                  <Text variant="heading">{item.value}</Text>
+                  <Text variant="caption" color="textSecondary">
+                    {item.label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        );
+      })}
+      <Text variant="caption" color="textSecondary">
+        Contando todos os anos, dos gêneros com mais sessões. O tempo para terminar é o do livro do
+        meio, do início ao fim, contando os dias sem leitura. Audiobooks não contam nas páginas.
+      </Text>
+    </Card>
+  );
+}
+
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** "2 de 6 · 33%": abandonados sobre terminados ou abandonados. */
@@ -456,6 +530,8 @@ const styles = StyleSheet.create({
   paceRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   paceLabel: { flex: 1 },
   genre: { gap: Spacing.xs },
+  paceValues: { flexDirection: 'row', gap: Spacing.md },
+  paceValue: { flex: 1 },
   genreHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
   genreName: { flex: 1 },
   genreTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
