@@ -154,6 +154,15 @@ export default function StatsScreen() {
         </Text>
       ) : null}
 
+      {summary.booksRead > 0 || summary.daysRead > 0 ? (
+        <Button
+          label={`Resumo de ${year} para compartilhar`}
+          variant="secondary"
+          icon="share-social-outline"
+          onPress={() => router.push({ pathname: '/resumo', params: { ano: year } })}
+        />
+      ) : null}
+
       {goal ? (
         <Card>
           <Text variant="heading">Meta do ano</Text>

@@ -3,7 +3,7 @@
 Baseado no estado do repositório em 22/12/2026: React Native + Expo, SQLite local,
 modelo com books, readings, sessions, goals e notes (anotações e citações), estatísticas com mapa de calor,
 sequência, abandono e ritmo por gênero, meta anual, busca no Google Books com Open Library de reserva,
-exportação em CSV, backup restaurável, importação do Goodreads, lembrete diário, cronômetro de sessão, citações recentes e dados de exemplo.
+exportação em CSV, backup restaurável, importação do Goodreads, lembrete diário, cronômetro de sessão, citações recentes, resumo do ano compartilhável e dados de exemplo.
 
 A ordem abaixo prioriza confiança nos dados primeiro, depois crescimento e
 diferenciação. Cada item indica por que importa, o esforço aproximado e o que
@@ -43,13 +43,15 @@ ele exige do modelo atual.
   todas antes de repetir, para as antigas voltarem a aparecer.
 - Sem migração: usa a tabela notes (kind quote) que já existia.
 
-### 5. Resumo do ano compartilhável
-- Por que: dezembro é quando todo leitor quer mostrar o ano. Uma imagem com
-  livros lidos, páginas, melhor mês, maior sequência e livro favorito faz o
-  app se espalhar sozinho.
-- Como: gerar uma imagem a partir de uma tela dedicada, com a identidade
-  visual atual, e compartilhar pela folha de compartilhamento do sistema.
-- Esforço: médio. Depende de biblioteca de captura de tela da view.
+### 5. Resumo do ano compartilhável (feito)
+- Em Estatísticas, "Resumo de <ano> para compartilhar" abre a tela "Resumo do
+  ano", que gera um PNG de 1080 × 1920 (stories) e abre a folha de
+  compartilhamento.
+- A imagem traz livros lidos, páginas, horas, dias lendo, até 6 capas,
+  melhor mês, maior sequência, gênero mais lido e o favorito do ano (maior
+  nota). Sempre nas cores claras da marca, igual em qualquer tema.
+- Captura com react-native-view-shot, que já vem no Expo Go.
+- Ainda a conferir no aparelho: se tudo cabe no 9:16 e a captura no Android.
 
 ## Quando der: conveniência
 
@@ -104,6 +106,6 @@ Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
 2. ~~Importação do Goodreads~~ (feito)
 3. ~~Abandono e ritmo por gênero~~ (feito)
 4. ~~Citações recentes~~ (feito)
-5. Resumo do ano, mirando novembro para estar pronto em dezembro
+5. ~~Resumo do ano~~ (feito)
 6. Código de barras e empréstimos, na ordem que der vontade
 7. ~~Ajustes rápidos (posição dos cartões e ícones)~~ (feito)
