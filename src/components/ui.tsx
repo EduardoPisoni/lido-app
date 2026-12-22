@@ -319,17 +319,20 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
 }
 
 /**
- * Número grande com legenda, usado nos resumos de estatística. `detail` vai numa
+ * Número grande com legenda, usado nos resumos de estatística. `icon` vai antes
+ * da legenda e diz do que é o número (páginas, horas...). `detail` vai numa
  * linha abaixo; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
  */
 export function StatTile({
   value,
   label,
+  icon,
   detail,
   trend,
 }: {
   value: string | number;
   label: string;
+  icon?: IconName;
   detail?: string;
   trend?: 'up' | 'down';
 }) {
@@ -337,9 +340,12 @@ export function StatTile({
   return (
     <Card style={styles.statTile}>
       <Text variant="number">{value}</Text>
-      <Text variant="caption" color="textSecondary">
-        {label}
-      </Text>
+      <View style={styles.statLabel}>
+        {icon ? <Ionicons name={icon} size={16} color={colors.primary} /> : null}
+        <Text variant="caption" color="textSecondary" style={styles.statLabelText}>
+          {label}
+        </Text>
+      </View>
       {detail ? (
         <Text
           variant="caption"
@@ -450,6 +456,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '45%',
     gap: Spacing.xs,
+  },
+  statLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  statLabelText: {
+    flexShrink: 1,
   },
   progressTrack: {
     height: 8,

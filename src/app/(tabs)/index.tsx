@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { BookCover } from '@/components/book-cover';
+import { BookCover, pageProgress } from '@/components/book-cover';
 import { FlickeringFlame } from '@/components/flickering-flame';
 import { QuoteItem } from '@/components/quote-item';
 import {
@@ -71,9 +71,17 @@ export default function TodayScreen() {
       {streak > 0 && !readToday ? <StreakWarning streak={streak} /> : null}
 
       <View style={styles.row}>
-        <StatTile value={streak} label={streak === 1 ? 'dia seguido' : 'dias seguidos'} />
+        <StatTile
+          value={streak}
+          icon="flame-outline"
+          label={streak === 1 ? 'dia seguido' : 'dias seguidos'}
+        />
         {goal ? null : (
-          <StatTile value={summary.booksRead} label={`livros lidos em ${year}`} />
+          <StatTile
+            value={summary.booksRead}
+            icon="book-outline"
+            label={`livros lidos em ${year}`}
+          />
         )}
       </View>
 
@@ -109,7 +117,7 @@ function CurrentBook({ reading }: { reading: CurrentReading }) {
         router.push({ pathname: '/livro/[id]', params: { id: reading.readingId } })
       }
       style={({ pressed }) => [styles.book, pressed && { opacity: 0.8 }]}>
-      <BookCover url={reading.coverUrl} size="large" />
+      <BookCover url={reading.coverUrl} size="large" progress={pageProgress(reading)} />
       <View style={styles.bookText}>
         <Text variant="heading">{reading.title}</Text>
         {reading.authors.length > 0 ? (
@@ -197,7 +205,7 @@ function ReadingPicker({
                   styles.pickerItem,
                   { borderColor: selected ? colors.primary : 'transparent' },
                 ]}>
-                <BookCover url={r.coverUrl} width={44} />
+                <BookCover url={r.coverUrl} width={44} progress={pageProgress(r)} />
               </Pressable>
             );
           })}
