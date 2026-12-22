@@ -127,21 +127,25 @@ export default function StatsScreen() {
       <View style={styles.grid}>
         <StatTile
           value={summary.booksRead}
+          icon="book-outline"
           label="livros lidos"
           {...versus(summary.booksRead, previous?.booksRead)}
         />
         <StatTile
           value={formatNumber(summary.pagesRead)}
+          icon="document-text-outline"
           label="páginas"
           {...versus(summary.pagesRead, previous?.pagesRead)}
         />
         <StatTile
           value={formatNumber(hours(summary))}
+          icon="time-outline"
           label="horas"
           {...versus(hours(summary), previous ? hours(previous) : undefined)}
         />
         <StatTile
           value={summary.daysRead}
+          icon="calendar-outline"
           label="dias com leitura"
           {...versus(summary.daysRead, previous?.daysRead)}
         />

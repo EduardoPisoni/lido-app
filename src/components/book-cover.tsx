@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { Radius, useColors } from '@/theme';
 
@@ -10,17 +10,52 @@ const SIZES = {
 };
 
 /**
+ * Quanto do livro já foi lido (0 a 1), para a capa ganhar cor. Só para livros em
+ * leitura com total de páginas; nos outros casos a capa fica colorida.
+ */
+export function coverProgress(book: {
+  status: string;
+  currentPage: number;
+  totalPages: number | null;
+}): number | undefined {
+  return book.status === 'reading' ? pageProgress(book) : undefined;
+}
+
+/** Como `coverProgress`, para listas que só têm livros em leitura. */
+export function pageProgress(book: {
+  currentPage: number;
+  totalPages: number | null;
+}): number | undefined {
+  if (!book.totalPages) return undefined;
+  return Math.max(0, Math.min(1, book.currentPage / book.totalPages));
+}
+
+/**
+ * Filtro que deixa a capa em preto e branco e devolve a cor conforme a leitura
+ * avança. Só no Android: o iOS não aplica `grayscale` (lá a capa fica colorida).
+ */
+export function grayscaleStyle(
+  progress: number | undefined,
+): Pick<ViewStyle, 'filter'> | undefined {
+  if (progress === undefined || progress >= 1 || Platform.OS !== 'android') return undefined;
+  return { filter: [{ grayscale: 1 - progress }] };
+}
+
+/**
  * Capa do livro, com um ícone no lugar enquanto carrega ou quando não há capa.
  * `width` substitui o tamanho padrão (a altura segue a proporção 2:3).
+ * `progress` (0 a 1) é o quanto já foi lido: veja `grayscaleStyle`.
  */
 export function BookCover({
   url,
   size = 'small',
   width,
+  progress,
 }: {
   url: string | null;
   size?: keyof typeof SIZES;
   width?: number;
+  progress?: number;
 }) {
   const colors = useColors();
   const dimensions = width ? { width, height: width * 1.5 } : SIZES[size];
@@ -28,7 +63,12 @@ export function BookCover({
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.frame, dimensions, { backgroundColor: colors.border }]}>
+      style={[
+        styles.frame,
+        dimensions,
+        { backgroundColor: colors.border },
+        grayscaleStyle(progress),
+      ]}>
       <Ionicons name="book-outline" size={dimensions.width / 2} color={colors.textSecondary} />
       {url ? (
         <Image

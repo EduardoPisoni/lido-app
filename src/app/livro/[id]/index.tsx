@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BookCover } from '@/components/book-cover';
+import { BookCover, coverProgress, grayscaleStyle } from '@/components/book-cover';
 import { BookNotFound } from '@/components/book-not-found';
 import { Select } from '@/components/select';
 import { StarRating } from '@/components/star-rating';
@@ -61,7 +61,12 @@ export default function BookScreen() {
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}>
-      <BookHero title={book.title} authors={book.authors} coverUrl={book.coverUrl} />
+      <BookHero
+        title={book.title}
+        authors={book.authors}
+        coverUrl={book.coverUrl}
+        progress={coverProgress(book)}
+      />
 
       <View style={styles.group}>
         <Text variant="caption" color="textSecondary">
@@ -140,11 +145,20 @@ export default function BookScreen() {
         <View style={styles.stats}>
           <StatTile
             value={book.sessionCount}
+            icon="bookmark-outline"
             label={book.sessionCount === 1 ? 'sessão de leitura' : 'sessões de leitura'}
           />
-          {book.pagesRead > 0 ? <StatTile value={book.pagesRead} label="páginas lidas" /> : null}
+          {book.pagesRead > 0 ? <StatTile
+              value={book.pagesRead}
+              icon="document-text-outline"
+              label="páginas lidas"
+            /> : null}
           {book.minutesRead > 0 ? (
-            <StatTile value={formatMinutes(book.minutesRead)} label="de leitura" />
+            <StatTile
+              value={formatMinutes(book.minutesRead)}
+              icon="time-outline"
+              label="de leitura"
+            />
           ) : null}
         </View>
       ) : null}
@@ -207,10 +221,12 @@ function BookHero({
   title,
   authors,
   coverUrl,
+  progress,
 }: {
   title: string;
   authors: string[];
   coverUrl: string | null;
+  progress: number | undefined;
 }) {
   const colors = useColors();
   return (
@@ -220,13 +236,14 @@ function BookHero({
           source={coverUrl}
           contentFit="cover"
           blurRadius={8}
-          style={StyleSheet.absoluteFill}
+          // O fundo acompanha a capa, para não ficar colorido atrás dela em cinza.
+          style={[StyleSheet.absoluteFill, grayscaleStyle(progress)]}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         />
       ) : null}
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
-      <BookCover url={coverUrl} size="large" />
+      <BookCover url={coverUrl} size="large" progress={progress} />
       <View accessibilityRole="header" style={styles.heroText}>
         <Text variant="title" style={styles.heroTitle}>
           {title}
@@ -291,7 +308,12 @@ function NotesSection({ bookId, readingId }: { bookId: number; readingId: number
       ) : (
         notes.map((note) => <NoteItem key={note.id} note={note} onPress={() => openNote(note.id)} />)
       )}
-      <Button label="Adicionar anotação" variant="secondary" icon="add" onPress={() => openNote()} />
+      <Button
+        label="Adicionar anotação"
+        variant="secondary"
+        icon="chatbox-ellipses-outline"
+        onPress={() => openNote()}
+      />
     </Card>
   );
 }
