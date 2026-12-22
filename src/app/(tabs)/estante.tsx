@@ -46,7 +46,7 @@ import { Radius, Spacing, Typography, useColors } from '@/theme';
 type ShelfFilter = ReadingStatus | 'all';
 type ShelfLayout = 'list' | 'grid';
 
-/** "Todos" vem primeiro no seletor, separado dos status; "Lendo" é o padrão. */
+/** "Todos" vem primeiro no seletor, separado dos status, e é o padrão. */
 const SHELVES: { value: ShelfFilter; label: string; empty: string }[] = [
   { value: 'all', label: 'Todos', empty: 'Sua estante está vazia.' },
   { value: 'reading', label: 'Lendo', empty: 'Nenhum livro em leitura.' },
@@ -62,7 +62,7 @@ const MIN_GRID_ITEM = 110;
 export default function ShelfScreen() {
   const colors = useColors();
   const { width: windowWidth } = useWindowDimensions();
-  const [status, setStatus] = useState<ShelfFilter>('reading');
+  const [status, setStatus] = useState<ShelfFilter>('all');
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useStoredChoice<ShelfLayout>('lido.shelfLayout', LAYOUTS, 'list');
   const [sort, setSort] = useStoredChoice<ShelfSort>('lido.shelfSort', SHELF_SORTS, 'recent');
@@ -106,7 +106,7 @@ export default function ShelfScreen() {
     if (!grid) {
       const [item] = row.items;
       return (
-        <BookCard item={item} showStatus={status === 'all'} onLongPress={() => setSelected(item)} />
+        <BookCard item={item} onLongPress={() => setSelected(item)} />
       );
     }
     return (
@@ -116,7 +116,6 @@ export default function ShelfScreen() {
             key={item.readingId}
             item={item}
             width={gridItemWidth}
-            showStatus={status === 'all'}
             onLongPress={() => setSelected(item)}
           />
         ))}
@@ -257,15 +256,11 @@ function openBook(item: ShelfItem) {
   router.push({ pathname: '/livro/[id]', params: { id: item.readingId } });
 }
 
-function BookCard({
-  item,
-  showStatus,
-  onLongPress,
-}: {
-  item: ShelfItem;
-  showStatus: boolean;
-  onLongPress: () => void;
-}) {
+/**
+ * O selo do status aparece sempre, mesmo filtrando por um status só: assim a
+ * capa e o card ficam iguais em todas as abas e o status continua visível.
+ */
+function BookCard({ item, onLongPress }: { item: ShelfItem; onLongPress: () => void }) {
   const showProgress = item.status === 'reading' && item.totalPages !== null;
   return (
     <Pressable
@@ -278,7 +273,7 @@ function BookCard({
           {item.authors.length > 0 ? (
             <Text color="textSecondary">{item.authors.join(', ')}</Text>
           ) : null}
-          {showStatus ? <StatusBadge status={item.status} /> : null}
+          <StatusBadge status={item.status} />
           {showProgress ? <ProgressBar value={item.currentPage / item.totalPages!} /> : null}
           <Text variant="caption" color="textSecondary">
             {bookDetails(item)}
@@ -292,12 +287,10 @@ function BookCard({
 function GridBook({
   item,
   width,
-  showStatus,
   onLongPress,
 }: {
   item: ShelfItem;
   width: number;
-  showStatus: boolean;
   onLongPress: () => void;
 }) {
   const showProgress = item.status === 'reading' && item.totalPages !== null;
@@ -312,7 +305,7 @@ function GridBook({
       {/* Recorta o triângulo do status no arredondamento da capa. */}
       <View style={styles.coverClip}>
         <BookCover url={item.coverUrl} width={width} />
-        {showStatus ? <StatusBadge status={item.status} variant="corner" /> : null}
+        <StatusBadge status={item.status} variant="corner" />
       </View>
       {showProgress ? <ProgressBar value={item.currentPage / item.totalPages!} /> : null}
       <Text variant="caption" numberOfLines={2} style={styles.gridTitle}>

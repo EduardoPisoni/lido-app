@@ -35,6 +35,10 @@ export type Palette = {
   accent: string;
   /** Texto na cor de destaque (com contraste suficiente) */
   accentText: string;
+  /** Fundo amarelo-claro de avisos que pedem atenção (lembrete da sequência em Hoje) */
+  accentSoft: string;
+  /** Brilho em volta desses avisos */
+  accentGlow: string;
   /** Ações que apagam dados (botões de excluir). Nunca usar em dados ou gráficos. */
   danger: string;
   /** Texto sobre `danger` */
@@ -70,6 +74,8 @@ export const Colors: { light: Palette; dark: Palette } = {
     trendDown: '#C0392B',
     accent: '#E0A243',
     accentText: '#8A5A12',
+    accentSoft: '#FDF1DC',
+    accentGlow: 'rgba(224, 162, 67, 0.55)',
     danger: '#B3261E',
     onDanger: '#FFFFFF',
     heatmap: ['#ECE6DA', '#93B9B4', '#6C9D98', '#457F7A', '#1F5F5B'],
@@ -101,6 +107,9 @@ export const Colors: { light: Palette; dark: Palette } = {
     trendDown: '#F2A8A3',
     accent: '#E0A243',
     accentText: '#E8B865',
+    // No escuro, um amarelo claro ofuscaria: fica um tom quente e escuro, com o mesmo brilho.
+    accentSoft: '#3A3122',
+    accentGlow: 'rgba(224, 162, 67, 0.45)',
     danger: '#F2B8B5',
     onDanger: '#601410',
     heatmap: ['#343437', '#446F6A', '#568A84', '#69A59E', '#7DC0B8'],

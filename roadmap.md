@@ -86,6 +86,22 @@ Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
 - Botões só de navegação ("Ir para a Estante", "Ver todas as citações", "Ver
   menos") seguem sem ícone, para o ícone marcar ações.
 
+### 10. Lembrete da sequência em destaque (feito)
+- Em Hoje, o aviso "Leia hoje para manter sua sequência" virou um cartão
+  amarelo-claro com borda e brilho amarelos (cores accentSoft e accentGlow;
+  no tema escuro, um tom quente escuro com o mesmo brilho).
+- O foguinho tremula com Reanimated: a base fica parada e a ponta balança e
+  sobe, em duas ondas suaves de ritmos diferentes. Parado com "reduzir
+  movimento". Uma versão em SVG com três camadas foi testada e descartada.
+
+### 11. Previsão do livro atual em duas linhas (feito)
+- Em "Lendo agora", páginas que faltam e dias no seu ritmo ficam em linhas
+  separadas, com ícone de página e de calendário.
+
+### 12. Estante: "Todos" como padrão e selo sempre visível (feito)
+- A Estante abre em "Todos". O selo do status (etiqueta na lista, triângulo
+  na grade) aparece em qualquer filtro, não só em "Todos".
+
 ## Fora de escopo por enquanto
 
 - Importação do Skoob: sem exportação oficial, não há arquivo estável para
@@ -108,4 +124,4 @@ Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
 4. ~~Citações recentes~~ (feito)
 5. ~~Resumo do ano~~ (feito)
 6. Código de barras e empréstimos, na ordem que der vontade
-7. ~~Ajustes rápidos (posição dos cartões e ícones)~~ (feito)
+7. ~~Ajustes rápidos (posição dos cartões, ícones, lembrete, previsão e Estante)~~ (feito)
