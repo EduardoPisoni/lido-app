@@ -17,6 +17,9 @@ import {
 import { formatDateBr, toLocalDateString } from '@/db/dates';
 import { exportBooks, exportNotes, exportSessions, type CsvExport } from '@/db/export';
 import { deleteGoal, saveGoal } from '@/db/goals';
+import { importBooks, planImport, type ImportPlan } from '@/db/import';
+import { STATUS_OPTIONS } from '@/db/labels';
+import type { ReadingStatus } from '@/db/schema';
 import { getGoal } from '@/db/stats';
 import { useDbQuery } from '@/db/use-db-query';
 import {
@@ -27,6 +30,7 @@ import {
   onlyDigits,
   parseTime,
 } from '@/lib/format';
+import { ImportError, parseGoodreadsCsv } from '@/lib/goodreads';
 import { canNotify, disableReminder, enableReminder, getReminderTime } from '@/lib/reminder';
 import { pickTextFile, shareBackupFile, shareCsv } from '@/lib/share-file';
 
@@ -306,6 +310,109 @@ function showBackupError(error: unknown) {
   Alert.alert(
     'Não foi possível restaurar',
     error instanceof BackupError ? error.message : 'Tente de novo em instantes.',
+  );
+}
+
+/** Importação da estante exportada pelo Goodreads. */
+export function ImportCard() {
+  const [busy, setBusy] = useState(false);
+
+  const pick = async () => {
+    setBusy(true);
+    try {
+      const picked = await pickTextFile();
+      if (!picked) return;
+      if ('tooLarge' in picked) {
+        throw new ImportError('Este arquivo não é uma exportação do Goodreads.');
+      }
+      const parsed = parseGoodreadsCsv(picked.text);
+      confirmImport(planImport(db, parsed.books), parsed.invalidRows);
+    } catch (error) {
+      Alert.alert(
+        'Não foi possível importar',
+        error instanceof ImportError ? error.message : 'Tente de novo em instantes.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Accordion
+      title="Importar do Goodreads"
+      summary="Traga os livros que você já registrou lá, com status, nota e data em que terminou.">
+      <Text color="textSecondary">
+        No site do Goodreads, abra My Books, depois Import and export, e toque em Export Library.
+        Baixe o arquivo CSV e escolha ele aqui. Livros que já estão na sua estante são ignorados.
+      </Text>
+      <Text color="textSecondary">
+        O Goodreads não guarda as sessões de leitura, então o histórico entra sem páginas por
+        dia.
+      </Text>
+      <Button
+        label="Escolher arquivo do Goodreads"
+        variant="secondary"
+        icon="document-text-outline"
+        disabled={busy}
+        onPress={pick}
+      />
+    </Accordion>
+  );
+}
+
+const STATUS_PLURALS: Record<ReadingStatus, [string, string]> = {
+  read: ['lido', 'lidos'],
+  reading: ['lendo', 'lendo'],
+  want_to_read: ['quero ler', 'quero ler'],
+  abandoned: ['abandonado', 'abandonados'],
+};
+
+function confirmImport({ toAdd, duplicates }: ImportPlan, invalidRows: number) {
+  const skipped = [
+    duplicates > 0
+      ? `${formatBooks(duplicates)} já ${duplicates === 1 ? 'está' : 'estão'} na estante e ${
+          duplicates === 1 ? 'será ignorado' : 'serão ignorados'
+        }.`
+      : null,
+    invalidRows > 0
+      ? `${formatNumber(invalidRows)} ${invalidRows === 1 ? 'linha sem título será ignorada' : 'linhas sem título serão ignoradas'}.`
+      : null,
+  ].filter(Boolean);
+
+  if (toAdd.length === 0) {
+    Alert.alert('Nada para importar', skipped.join('\n') || 'O arquivo não tem livros.');
+    return;
+  }
+
+  const byStatus = STATUS_OPTIONS.map(({ value }) => {
+    const n = toAdd.filter((b) => b.status === value).length;
+    return n > 0 ? `${formatNumber(n)} ${STATUS_PLURALS[value][n === 1 ? 0 : 1]}` : null;
+  }).filter((part): part is string => part !== null);
+  const list =
+    byStatus.length > 1
+      ? `${byStatus.slice(0, -1).join(', ')} e ${byStatus.at(-1)}`
+      : byStatus[0];
+
+  Alert.alert(
+    `Importar ${formatBooks(toAdd.length)}?`,
+    [`${list}.`, ...skipped].join('\n\n'),
+    [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Importar',
+        onPress: () => {
+          try {
+            importBooks(db, toAdd);
+            Alert.alert(
+              'Importação concluída',
+              `${formatBooks(toAdd.length)} ${toAdd.length === 1 ? 'entrou' : 'entraram'} na sua estante.`,
+            );
+          } catch {
+            Alert.alert('Não foi possível importar', 'Nada foi gravado. Tente de novo em instantes.');
+          }
+        },
+      },
+    ],
   );
 }
 
