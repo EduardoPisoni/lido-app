@@ -2,7 +2,7 @@
  * Componentes visuais básicos, já com as cores e fontes do Lido.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -19,6 +19,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -100,6 +101,64 @@ export function Card({ style, ...rest }: ViewProps) {
     />
   );
 }
+
+/**
+ * Cartão que abre e fecha ao tocar no topo. Fechado, mostra só o título e o
+ * `summary` (o estado atual, por exemplo); aberto, mostra também o conteúdo.
+ */
+export function Accordion({
+  title,
+  summary,
+  children,
+  defaultOpen = false,
+}: {
+  title: string;
+  summary?: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const colors = useColors();
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    // `layout` anima a altura deste cartão e a posição dos vizinhos que também
+    // forem Accordion. Com "reduzir movimento" ligado no celular, não anima.
+    <Animated.View
+      layout={LinearTransition.duration(ACCORDION_MS)}
+      style={[
+        styles.card,
+        styles.accordion,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={summary ? `${title}. ${summary}` : title}
+        accessibilityHint={open ? 'Toque para fechar' : 'Toque para abrir'}
+        aria-expanded={open}
+        onPress={() => setOpen((value) => !value)}
+        style={({ pressed }) => [styles.accordionHeader, pressed && { opacity: 0.7 }]}>
+        <View style={styles.accordionTitle}>
+          <Text variant="heading">{title}</Text>
+          {summary ? <Text color="textSecondary">{summary}</Text> : null}
+        </View>
+        <Ionicons
+          name={open ? 'chevron-up' : 'chevron-down'}
+          size={20}
+          color={colors.textSecondary}
+        />
+      </Pressable>
+      {open ? (
+        <Animated.View
+          entering={FadeIn.duration(ACCORDION_MS)}
+          exiting={FadeOut.duration(ACCORDION_MS / 2)}
+          style={styles.accordionBody}>
+          {children}
+        </Animated.View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+const ACCORDION_MS = 200;
 
 type ButtonProps = Omit<PressableProps, 'style'> & {
   label: string;
@@ -322,6 +381,23 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  accordionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    minHeight: 44,
+  },
+  accordionTitle: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  accordion: {
+    // O conteúdo some com fade enquanto o cartão encolhe; não deixa vazar.
+    overflow: 'hidden',
+  },
+  accordionBody: {
     gap: Spacing.sm,
   },
   button: {

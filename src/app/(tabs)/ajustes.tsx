@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 
 import { ExportCard, GoalCard, ReminderCard } from '@/components/settings-cards';
-import { Button, Card, Screen, Text } from '@/components/ui';
+import { Accordion, Button, Screen, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import { clearAllData, seedSampleData } from '@/db/seed';
 import { resetWelcome } from '@/lib/welcome';
@@ -34,12 +34,11 @@ export default function SettingsScreen() {
       <GoalCard />
       <ReminderCard />
       <ExportCard />
-      <Card>
-        <Text variant="heading">Dados</Text>
+      <Accordion title="Dados" summary="Tudo fica salvo só neste celular.">
         <Text color="textSecondary">
-          Tudo fica salvo só neste celular. Ao buscar um livro, só o texto da busca é enviado ao
-          Google Books ou à Open Library. Os dados de exemplo servem para testar as estatísticas
-          antes de você ter seu próprio histórico.
+          Ao buscar um livro, só o texto da busca é enviado ao Google Books ou à Open Library. Os
+          dados de exemplo servem para testar as estatísticas antes de você ter seu próprio
+          histórico.
         </Text>
         <Button label="Carregar dados de exemplo" variant="secondary" onPress={confirmSample} />
         <Button
@@ -51,7 +50,7 @@ export default function SettingsScreen() {
         {__DEV__ ? (
           <Button label="Ver boas-vindas de novo" variant="secondary" onPress={resetWelcome} />
         ) : null}
-      </Card>
+      </Accordion>
     </Screen>
   );
 }
