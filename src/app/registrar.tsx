@@ -53,6 +53,7 @@ function NoActiveReading() {
       </Text>
       <Button
         label="Adicionar livro"
+        icon="add"
         onPress={() => router.replace({ pathname: '/livro/buscar', params: { status: 'reading' } })}
       />
       <Button

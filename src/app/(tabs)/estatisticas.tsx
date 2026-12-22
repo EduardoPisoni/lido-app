@@ -179,6 +179,7 @@ export default function StatsScreen() {
           <Button
             label="Definir meta"
             variant="secondary"
+            icon="flag-outline"
             onPress={() => router.navigate('/ajustes')}
           />
         </Card>
@@ -193,10 +194,6 @@ export default function StatsScreen() {
       ) : null}
 
       {genres.length > 0 ? <GenresCard genres={genres} /> : null}
-
-      <GenrePaceCard />
-
-      <AbandonCard />
 
       {daily.length > 0 ? (
         <>
@@ -249,7 +246,12 @@ export default function StatsScreen() {
         </Text>
       )}
 
+      {/* Daqui para baixo, os cartões contam todos os anos, não só o escolhido. */}
       <StreakCard />
+
+      <GenrePaceCard />
+
+      <AbandonCard />
     </Screen>
   );
 }

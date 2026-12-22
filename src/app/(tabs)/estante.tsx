@@ -142,6 +142,7 @@ export default function ShelfScreen() {
             <ScreenHeader title="Estante" subtitle="Seus livros por status" />
             <Button
               label="Adicionar livro"
+              icon="add"
               onPress={() =>
                 router.push({
                   pathname: '/livro/buscar',

@@ -161,7 +161,7 @@ export function BookForm({
           }
         />
       ) : null}
-      <Button label={submitLabel} onPress={submit} disabled={submitted} />
+      <Button label={submitLabel} icon="checkmark" onPress={submit} disabled={submitted} />
     </FormScreen>
   );
 }

@@ -209,7 +209,7 @@ export function SessionForm({
           trackColor={{ true: colors.primary, false: colors.border }}
         />
       </View>
-      <Button label="Salvar leitura" onPress={submit} disabled={submitted} />
+      <Button label="Salvar leitura" icon="checkmark" onPress={submit} disabled={submitted} />
     </>
   );
 }

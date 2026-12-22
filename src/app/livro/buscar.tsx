@@ -93,8 +93,11 @@ export default function SearchBookScreen() {
             autoCorrect={false}
             autoFocus
           />
-          <Button label="Buscar" onPress={search} disabled={state.phase === 'loading'} />
-          <Button label="Cadastrar manualmente" variant="secondary" onPress={openManualForm} />
+          <Button label="Buscar" icon="search" onPress={search} disabled={state.phase === 'loading'} />
+          <Button
+            label="Cadastrar manualmente"
+            variant="secondary"
+            icon="create-outline" onPress={openManualForm} />
           {state.phase === 'loading' ? (
             <ActivityIndicator color={colors.primary} accessibilityLabel="Buscando" />
           ) : null}

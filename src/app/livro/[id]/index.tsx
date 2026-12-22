@@ -129,6 +129,7 @@ export default function BookScreen() {
             <Button
               label="Terminei hoje"
               variant="secondary"
+              icon="checkmark-done-outline"
               onPress={() => setFinishedToday(db, book.readingId)}
             />
           </>
@@ -155,11 +156,13 @@ export default function BookScreen() {
       {book.status === 'reading' ? (
         <Button
           label="Registrar leitura"
+          icon="add"
           onPress={() => router.push({ pathname: '/registrar', params: { leitura: id } })}
         />
       ) : null}
       <Button
         label="Editar"
+        icon="create-outline"
         variant={book.status === 'reading' ? 'secondary' : 'primary'}
         onPress={() => router.push({ pathname: '/livro/[id]/editar', params: { id } })}
       />
@@ -167,6 +170,7 @@ export default function BookScreen() {
         <Button
           label="Começar releitura"
           variant="secondary"
+          icon="refresh-outline"
           onPress={() =>
             router.replace({ pathname: '/livro/[id]', params: { id: startReread(db, book) } })
           }
