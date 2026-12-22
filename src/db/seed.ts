@@ -80,15 +80,20 @@ export function hasAnyData(db: Database): boolean {
 
 /** Apaga todos os dados (livros, leituras, sessões, anotações e metas). */
 export function clearAllData(db: Database) {
-  db.transaction((tx) => {
-    tx.delete(notes).run();
-    tx.delete(sessions).run();
-    tx.delete(readings).run();
-    tx.delete(goals).run();
-    tx.delete(books).run();
-    // Reinicia os contadores de id
-    tx.run(sql`DELETE FROM sqlite_sequence`);
-  });
+  db.transaction(deleteAllRows);
+}
+
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/** Apaga todas as linhas dentro de uma transação já aberta (usado também ao restaurar backup). */
+export function deleteAllRows(tx: Transaction) {
+  tx.delete(notes).run();
+  tx.delete(sessions).run();
+  tx.delete(readings).run();
+  tx.delete(goals).run();
+  tx.delete(books).run();
+  // Reinicia os contadores de id
+  tx.run(sql`DELETE FROM sqlite_sequence`);
 }
 
 /** Cria os dados de exemplo terminando hoje. */

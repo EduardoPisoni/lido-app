@@ -6,14 +6,29 @@ import { Alert, AppState, Linking } from 'react-native';
 
 import { Accordion, Button, Text, TextField } from '@/components/ui';
 import { db } from '@/db/client';
-import { toLocalDateString } from '@/db/dates';
+import {
+  BackupError,
+  countRows,
+  createBackup,
+  parseBackup,
+  restoreBackup,
+  type Backup,
+} from '@/db/backup';
+import { formatDateBr, toLocalDateString } from '@/db/dates';
 import { exportBooks, exportNotes, exportSessions, type CsvExport } from '@/db/export';
 import { deleteGoal, saveGoal } from '@/db/goals';
 import { getGoal } from '@/db/stats';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatBooks, formatPages, maskTime, onlyDigits, parseTime } from '@/lib/format';
+import {
+  formatBooks,
+  formatNumber,
+  formatPages,
+  maskTime,
+  onlyDigits,
+  parseTime,
+} from '@/lib/format';
 import { canNotify, disableReminder, enableReminder, getReminderTime } from '@/lib/reminder';
-import { shareCsv } from '@/lib/share-file';
+import { pickTextFile, shareBackupFile, shareCsv } from '@/lib/share-file';
 
 /** Meta de leitura do ano atual. */
 export function GoalCard() {
@@ -200,6 +215,97 @@ export function ReminderCard() {
         />
       ) : null}
     </Accordion>
+  );
+}
+
+/** Backup completo em um arquivo, para restaurar neste ou em outro celular. */
+export function BackupCard() {
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const backup = createBackup(db);
+      await shareBackupFile(
+        `lido-backup-${toLocalDateString(new Date())}.json`,
+        JSON.stringify(backup),
+      );
+    } catch {
+      Alert.alert('Não foi possível fazer o backup', 'Tente de novo em instantes.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async () => {
+    setBusy(true);
+    try {
+      const picked = await pickTextFile();
+      if (!picked) return;
+      if ('tooLarge' in picked) throw new BackupError('Este arquivo não é um backup do Lido.');
+      const backup = parseBackup(picked.text);
+      confirmRestore(backup);
+    } catch (error) {
+      showBackupError(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Accordion
+      title="Backup"
+      summary="Salve um arquivo com todos os seus dados para não perdê-los ao trocar de celular.">
+      <Text color="textSecondary">
+        Guarde o arquivo fora do celular, por exemplo no Google Drive ou no seu e-mail. Para
+        recuperar, toque em Restaurar e escolha o arquivo.
+      </Text>
+      <Button label="Fazer backup" icon="cloud-upload-outline" disabled={busy} onPress={save} />
+      <Button
+        label="Restaurar backup"
+        variant="secondary"
+        icon="cloud-download-outline"
+        disabled={busy}
+        onPress={restore}
+      />
+    </Accordion>
+  );
+}
+
+function confirmRestore(backup: Backup) {
+  const counts = countRows(backup);
+  const parts = [
+    formatBooks(counts.books),
+    `${formatNumber(counts.sessions)} ${counts.sessions === 1 ? 'sessão' : 'sessões'}`,
+    `${formatNumber(counts.notes)} ${counts.notes === 1 ? 'anotação' : 'anotações'}`,
+  ];
+  const day = formatDateBr(toLocalDateString(new Date(backup.exportedAt)));
+  Alert.alert(
+    'Restaurar este backup?',
+    `Backup de ${day}, com ${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}.\n\n` +
+      'Todos os dados atuais deste celular serão apagados e trocados pelos do arquivo.',
+    [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Restaurar',
+        style: 'destructive',
+        onPress: () => {
+          try {
+            restoreBackup(db, backup);
+            Alert.alert('Backup restaurado', 'Seus dados já estão de volta.');
+          } catch (error) {
+            showBackupError(error);
+          }
+        },
+      },
+    ],
+  );
+}
+
+function showBackupError(error: unknown) {
+  Alert.alert(
+    'Não foi possível restaurar',
+    error instanceof BackupError ? error.message : 'Tente de novo em instantes.',
   );
 }
 
