@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 
-import { ExportCard, GoalCard, ReminderCard } from '@/components/settings-cards';
+import { BackupCard, ExportCard, GoalCard, ReminderCard } from '@/components/settings-cards';
 import { Accordion, Button, Screen, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import { clearAllData, seedSampleData } from '@/db/seed';
@@ -33,6 +33,7 @@ export default function SettingsScreen() {
     <Screen title="Ajustes" subtitle="Meta anual, lembrete e seus dados">
       <GoalCard />
       <ReminderCard />
+      <BackupCard />
       <ExportCard />
       <Accordion title="Dados" summary="Tudo fica salvo só neste celular.">
         <Text color="textSecondary">
