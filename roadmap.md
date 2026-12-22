@@ -3,7 +3,7 @@
 Baseado no estado do repositório em 22/12/2026: React Native + Expo, SQLite local,
 modelo com books, readings, sessions, goals e notes (anotações e citações), estatísticas com mapa de calor,
 sequência, abandono e ritmo por gênero, meta anual, busca no Google Books com Open Library de reserva,
-exportação em CSV, backup restaurável, importação do Goodreads, lembrete diário, cronômetro de sessão e dados de exemplo.
+exportação em CSV, backup restaurável, importação do Goodreads, lembrete diário, cronômetro de sessão, citações recentes e dados de exemplo.
 
 A ordem abaixo prioriza confiança nos dados primeiro, depois crescimento e
 diferenciação. Cada item indica por que importa, o esforço aproximado e o que
@@ -36,14 +36,12 @@ ele exige do modelo atual.
 - Os dois contam todos os anos, não o ano escolhido: num ano só há poucos
   dados por gênero.
 
-### 4. Citações recentes
-- Por que: transforma registro em memória. É o que faz a pessoa voltar ao app
-  meses depois de terminar o livro.
-- Já existe: a tabela notes guarda anotações e citações (kind quote), com
-  página opcional, listadas no detalhe do livro e incluídas na exportação.
-- Falta: uma seção ou tela com as citações recentes de todos os livros, para
-  reler sem abrir livro por livro.
-- Esforço: pequeno. É consulta e tela nova, sem migração.
+### 4. Citações recentes (feito)
+- Tela "Citações" com as citações de todos os livros, das mais recentes para
+  as mais antigas; tocar numa abre a página do livro.
+- Na aba Hoje, "Citação do dia" mostra uma citação por dia, passando por
+  todas antes de repetir, para as antigas voltarem a aparecer.
+- Sem migração: usa a tabela notes (kind quote) que já existia.
 
 ### 5. Resumo do ano compartilhável
 - Por que: dezembro é quando todo leitor quer mostrar o ano. Uma imagem com
@@ -88,6 +86,6 @@ ele exige do modelo atual.
 1. ~~Backup restaurável~~ (feito)
 2. ~~Importação do Goodreads~~ (feito)
 3. ~~Abandono e ritmo por gênero~~ (feito)
-4. Citações recentes
+4. ~~Citações recentes~~ (feito)
 5. Resumo do ano, mirando novembro para estar pronto em dezembro
 6. Código de barras e empréstimos, na ordem que der vontade
