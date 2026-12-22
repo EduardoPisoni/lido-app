@@ -4,8 +4,17 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { BookCover } from '@/components/book-cover';
+import { FlickeringFlame } from '@/components/flickering-flame';
 import { QuoteItem } from '@/components/quote-item';
-import { Button, Card, ProgressBar, Screen, StatTile, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  ProgressBar,
+  Screen,
+  StatTile,
+  Text,
+  type IconName,
+} from '@/components/ui';
 import { toLocalDateString } from '@/db/dates';
 import { getQuoteOfTheDay } from '@/db/notes';
 import {
@@ -114,21 +123,47 @@ function CurrentBook({ reading }: { reading: CurrentReading }) {
             </Text>
           </View>
         ) : null}
-        {forecast ? (
-          <Text variant="caption" color="textSecondary">
-            {describeForecast(forecast.remainingPages, forecast.days)}
-          </Text>
-        ) : null}
+        {forecast ? <Forecast remainingPages={forecast.remainingPages} days={forecast.days} /> : null}
       </View>
     </Pressable>
   );
 }
 
-function describeForecast(remainingPages: number, days: number | null): string {
-  if (remainingPages === 0) return 'Você chegou à última página.';
-  const remaining = `Faltam ${formatPages(remainingPages)}`;
-  if (days === null) return remaining;
-  return `${remaining} · ~${days === 1 ? '1 dia' : `${formatNumber(days)} dias`} no seu ritmo`;
+/** Quanto falta: páginas numa linha e dias na outra, cada uma com seu ícone. */
+function Forecast({ remainingPages, days }: { remainingPages: number; days: number | null }) {
+  const lines: { icon: IconName; text: string }[] =
+    remainingPages === 0
+      ? [{ icon: 'document-text-outline', text: 'Você chegou à última página.' }]
+      : [
+          { icon: 'document-text-outline', text: `Faltam ${formatPages(remainingPages)}` },
+          ...(days === null
+            ? []
+            : [
+                {
+                  icon: 'calendar-outline' as const,
+                  text: `~${days === 1 ? '1 dia' : `${formatNumber(days)} dias`} no seu ritmo`,
+                },
+              ]),
+        ];
+  return (
+    <View style={styles.forecast}>
+      {lines.map((line) => (
+        <ForecastLine key={line.icon} icon={line.icon} text={line.text} />
+      ))}
+    </View>
+  );
+}
+
+function ForecastLine({ icon, text }: { icon: IconName; text: string }) {
+  const colors = useColors();
+  return (
+    <View style={styles.forecastLine}>
+      <Ionicons name={icon} size={16} color={colors.textSecondary} />
+      <Text variant="caption" color="textSecondary" style={styles.forecastText}>
+        {text}
+      </Text>
+    </View>
+  );
 }
 
 /** Capas dos outros livros em leitura, para trocar o livro mostrado acima. */
@@ -195,8 +230,17 @@ function EmptyReading() {
 function StreakWarning({ streak }: { streak: number }) {
   const colors = useColors();
   return (
-    <Card style={styles.warning} accessibilityRole="alert">
-      <Ionicons name="flame" size={24} color={colors.accent} />
+    <Card
+      style={[
+        styles.warning,
+        {
+          backgroundColor: colors.accentSoft,
+          borderColor: colors.accent,
+          boxShadow: `0 0 16px 2px ${colors.accentGlow}`,
+        },
+      ]}
+      accessibilityRole="alert">
+      <FlickeringFlame size={24} color={colors.accent} />
       <Text style={styles.warningText}>
         {`Leia hoje para manter sua sequência de ${streak === 1 ? '1 dia' : `${formatNumber(streak)} dias`}.`}
       </Text>
@@ -231,7 +275,10 @@ const styles = StyleSheet.create({
   picker: { gap: Spacing.xs },
   pickerRow: { flexDirection: 'row', gap: Spacing.sm },
   pickerItem: { borderWidth: 2, borderRadius: Radius.sm, padding: 2 },
-  warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  forecast: { gap: Spacing.xs },
+  forecastLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
+  forecastText: { flex: 1 },
+  warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderWidth: 1 },
   warningText: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
 });
