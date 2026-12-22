@@ -1,8 +1,8 @@
 # Lido: roadmap curto
 
 Baseado no estado do repositório em 22/12/2026: React Native + Expo, SQLite local,
-modelo com books, readings, sessions, goals e notes (anotações e citações), estatísticas com mapa de calor e
-sequência, meta anual, busca no Google Books com Open Library de reserva,
+modelo com books, readings, sessions, goals e notes (anotações e citações), estatísticas com mapa de calor,
+sequência, abandono e ritmo por gênero, meta anual, busca no Google Books com Open Library de reserva,
 exportação em CSV, backup restaurável, importação do Goodreads, lembrete diário, cronômetro de sessão e dados de exemplo.
 
 A ordem abaixo prioriza confiança nos dados primeiro, depois crescimento e
@@ -26,13 +26,15 @@ ele exige do modelo atual.
 
 ## Depois: diferenciação com o que já existe
 
-### 3. Estatística de abandono e ritmo por gênero
-- Por que: é o diferencial que quase nenhum app mostra, e o modelo já guarda
-  status abandonado, gêneros e sessões. É consulta nova, não migração.
-- O que mostrar: gêneros mais abandonados, página média em que abandona,
-  páginas por sessão e por dia separadas por gênero, tempo médio para terminar
-  um livro de cada gênero.
-- Esforço: pequeno a médio, concentrado em stats.ts e na tela de Estatísticas.
+### 3. Estatística de abandono e ritmo por gênero (feito)
+- Em Estatísticas, "Livros abandonados" mostra quantos a pessoa abandona, em
+  que parte do livro costuma parar (em %, não em página, porque os livros têm
+  tamanhos diferentes) e os gêneros com mais abandonos.
+- "Ritmo por gênero" mostra, nos gêneros mais lidos, páginas por sessão,
+  páginas por dia de leitura e dias para terminar um livro (pelo livro do meio,
+  não pela média, para um livro esquecido não distorcer).
+- Os dois contam todos os anos, não o ano escolhido: num ano só há poucos
+  dados por gênero.
 
 ### 4. Citações recentes
 - Por que: transforma registro em memória. É o que faz a pessoa voltar ao app
@@ -85,7 +87,7 @@ ele exige do modelo atual.
 
 1. ~~Backup restaurável~~ (feito)
 2. ~~Importação do Goodreads~~ (feito)
-3. Abandono e ritmo por gênero
+3. ~~Abandono e ritmo por gênero~~ (feito)
 4. Citações recentes
 5. Resumo do ano, mirando novembro para estar pronto em dezembro
 6. Código de barras e empréstimos, na ordem que der vontade

@@ -11,7 +11,7 @@ import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
 import { books, goals, readings, sessions, type BookFormat } from './schema';
-import type { DailyReading, EndedReading } from './stats-math';
+import type { DailyReading, EndedReading, FinishedSpan, GenreSession } from './stats-math';
 
 /** Expressão SQL com a data/hora local da sessão. */
 const localStart = sql`datetime(${sessions.startedAt}, ${sessions.utcOffsetMin} || ' minutes')`;
@@ -127,6 +127,41 @@ export function getEndedReadings(db: Database): EndedReading[] {
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
     .where(inArray(readings.status, ['read', 'abandoned']))
+    .all();
+}
+
+/** Todas as sessões, de todos os anos, com os gêneros do livro. Base do ritmo por gênero. */
+export function getGenreSessions(db: Database): GenreSession[] {
+  return db
+    .select({
+      genres: books.genres,
+      day: sql<string>`date(${localStart})`,
+      pages: sql<
+        number | null
+      >`case when ${sessions.endPage} is not null then ${pagesInSession} end`,
+    })
+    .from(sessions)
+    .innerJoin(readings, eq(readings.id, sessions.readingId))
+    .innerJoin(books, eq(books.id, readings.bookId))
+    .all();
+}
+
+/**
+ * Leituras terminadas, de todos os anos, com o dia em que começaram. Sem data
+ * de início, vale o dia da primeira sessão.
+ */
+export function getFinishedSpans(db: Database): FinishedSpan[] {
+  return db
+    .select({
+      genres: books.genres,
+      startDay: sql<
+        string | null
+      >`coalesce(${readings.startedOn}, (select min(date(${localStart})) from ${sessions} where ${sessions.readingId} = ${readings.id}))`,
+      finishedOn: sql<string>`${readings.finishedOn}`,
+    })
+    .from(readings)
+    .innerJoin(books, eq(books.id, readings.bookId))
+    .where(and(eq(readings.status, 'read'), isNotNull(readings.finishedOn)))
     .all();
 }
 
