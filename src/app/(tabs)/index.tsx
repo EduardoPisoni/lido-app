@@ -49,6 +49,7 @@ export default function TodayScreen() {
           ) : null}
           <Button
             label="Registrar leitura"
+            icon="add"
             onPress={() =>
               router.push({ pathname: '/registrar', params: { leitura: current.readingId } })
             }
@@ -182,6 +183,7 @@ function EmptyReading() {
       </Text>
       <Button
         label="Adicionar livro"
+        icon="add"
         onPress={() => router.push({ pathname: '/livro/buscar', params: { status: 'reading' } })}
       />
       <Button label="Ir para a Estante" variant="secondary" onPress={() => router.navigate('/estante')} />

@@ -117,7 +117,7 @@ function GoalForm({
         keyboardType="number-pad"
         maxLength={6}
       />
-      <Button label="Salvar meta" onPress={save} />
+      <Button label="Salvar meta" icon="checkmark" onPress={save} />
     </>
   );
 }
@@ -207,6 +207,7 @@ export function ReminderCard() {
       />
       <Button
         label={active ? 'Mudar horário' : 'Ativar lembrete'}
+        icon="notifications-outline"
         onPress={enable}
         disabled={busy}
       />
@@ -214,6 +215,7 @@ export function ReminderCard() {
         <Button
           label="Desativar lembrete"
           variant="secondary"
+          icon="notifications-off-outline"
           onPress={disable}
           disabled={busy}
         />
@@ -442,18 +444,21 @@ export function ExportCard() {
       <Button
         label="Exportar leituras"
         variant="secondary"
+        icon="share-outline"
         disabled={busy}
         onPress={() => share('leituras', exportSessions(db))}
       />
       <Button
         label="Exportar livros"
         variant="secondary"
+        icon="share-outline"
         disabled={busy}
         onPress={() => share('livros', exportBooks(db))}
       />
       <Button
         label="Exportar anotações"
         variant="secondary"
+        icon="share-outline"
         disabled={busy}
         onPress={() => share('anotacoes', exportNotes(db))}
       />

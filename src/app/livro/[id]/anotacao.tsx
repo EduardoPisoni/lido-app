@@ -118,7 +118,11 @@ function NoteForm({
         keyboardType="number-pad"
         maxLength={5}
       />
-      <Button label={note ? 'Salvar alterações' : 'Salvar anotação'} onPress={save} />
+      <Button
+        label={note ? 'Salvar alterações' : 'Salvar anotação'}
+        icon="checkmark"
+        onPress={save}
+      />
       {note ? (
         <Button
           label={kind === 'quote' ? 'Excluir citação' : 'Excluir anotação'}

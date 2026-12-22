@@ -67,6 +67,23 @@ ele exige do modelo atual.
   devolução opcional. Aviso simples de empréstimo antigo.
 - Esforço: pequeno a médio, com migração simples.
 
+## Ajustes rápidos
+
+Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
+
+### 8. Ritmo por gênero e abandonados no fim de Estatísticas (feito)
+- Os dois cartões contam todos os anos, então foram para o final da tela,
+  depois de "Dias seguidos de leitura", que também conta todos os anos. O que
+  é do ano escolhido fica em cima, junto.
+
+### 9. Mais ícones nos botões (feito)
+- Ícones Ionicons em 20 botões, na cor do texto do botão: adicionar e
+  registrar (add, o mesmo do botão flutuante), editar e cadastrar
+  (create-outline), salvar (checkmark), exportar (share-outline), buscar,
+  definir meta, terminei hoje, releitura e lembrete.
+- Botões só de navegação ("Ir para a Estante", "Ver todas as citações", "Ver
+  menos") seguem sem ícone, para o ícone marcar ações.
+
 ## Fora de escopo por enquanto
 
 - Importação do Skoob: sem exportação oficial, não há arquivo estável para
@@ -89,3 +106,4 @@ ele exige do modelo atual.
 4. ~~Citações recentes~~ (feito)
 5. Resumo do ano, mirando novembro para estar pronto em dezembro
 6. Código de barras e empréstimos, na ordem que der vontade
+7. ~~Ajustes rápidos (posição dos cartões e ícones)~~ (feito)
