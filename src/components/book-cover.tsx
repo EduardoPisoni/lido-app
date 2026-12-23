@@ -31,8 +31,10 @@ export function pageProgress(book: {
 }
 
 /**
- * Filtro que deixa a capa em preto e branco e devolve a cor conforme a leitura
- * avança. Só no Android: o iOS não aplica `grayscale` (lá a capa fica colorida).
+ * Filtro que deixa a imagem inteira em preto e branco e devolve a cor aos poucos,
+ * conforme a leitura avança. Usado no fundo desfocado da página do livro; a capa
+ * nítida enche de baixo para cima (veja `BookCover`).
+ * Só no Android: o iOS não aplica `grayscale` (lá a imagem fica colorida).
  */
 export function grayscaleStyle(
   progress: number | undefined,
@@ -44,7 +46,8 @@ export function grayscaleStyle(
 /**
  * Capa do livro, com um ícone no lugar enquanto carrega ou quando não há capa.
  * `width` substitui o tamanho padrão (a altura segue a proporção 2:3).
- * `progress` (0 a 1) é o quanto já foi lido: veja `grayscaleStyle`.
+ * `progress` (0 a 1) é o quanto já foi lido: a cor sobe de baixo para cima, como
+ * um copo enchendo, e o que falta ler fica em preto e branco (só no Android).
  */
 export function BookCover({
   url,
@@ -59,16 +62,14 @@ export function BookCover({
 }) {
   const colors = useColors();
   const dimensions = width ? { width, height: width * 1.5 } : SIZES[size];
+  // Parte de cima da capa, ainda não lida.
+  const unread =
+    progress === undefined || Platform.OS !== 'android' ? 0 : dimensions.height * (1 - progress);
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[
-        styles.frame,
-        dimensions,
-        { backgroundColor: colors.border },
-        grayscaleStyle(progress),
-      ]}>
+      style={[styles.frame, dimensions, { backgroundColor: colors.border }]}>
       <Ionicons name="book-outline" size={dimensions.width / 2} color={colors.textSecondary} />
       {url ? (
         <Image
@@ -77,6 +78,12 @@ export function BookCover({
           contentFit="cover"
           style={StyleSheet.absoluteFill}
         />
+      ) : null}
+      {url && unread > 0 ? (
+        // Cópia em cinza no tamanho da capa inteira, cortada na altura não lida.
+        <View style={[styles.unread, { height: unread }]}>
+          <Image source={url} recyclingKey={url} contentFit="cover" style={dimensions} />
+        </View>
       ) : null}
     </View>
   );
@@ -88,5 +95,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: Radius.sm / 2,
     overflow: 'hidden',
+  },
+  unread: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    overflow: 'hidden',
+    filter: [{ grayscale: 1 }],
   },
 });
