@@ -85,6 +85,30 @@ export function daysInclusive(from: string, to: string): number {
   return Math.round((toUtc(to) - toUtc(from)) / DAY_MS) + 1;
 }
 
+/** Tamanho do período do "ritmo do último mês", em dias, contando hoje. */
+export const RECENT_DAYS = 30;
+
+/** Dia que fica `days` dias antes de `day`. */
+export function daysBefore(day: string, days: number): string {
+  return fromUtc(toUtc(day) - days * DAY_MS);
+}
+
+/**
+ * Média de páginas por dia nos últimos `RECENT_DAYS` dias, contando os dias sem
+ * leitura. Quem começou a registrar há menos tempo tem a conta feita desde a
+ * primeira sessão, para os dias antes do app não baixarem a média. Devolve
+ * `null` se não houve página lida no período.
+ */
+export function recentPagesPerDay(
+  pagesRead: number,
+  firstDay: string | null,
+  today: string,
+): number | null {
+  if (pagesRead <= 0 || firstDay === null) return null;
+  const days = Math.min(RECENT_DAYS, Math.max(1, daysInclusive(firstDay, today)));
+  return pagesRead / days;
+}
+
 export type FinishForecast = {
   remainingPages: number;
   /** Dias até terminar no ritmo desta leitura; `null` sem leitura registrada para medir. */

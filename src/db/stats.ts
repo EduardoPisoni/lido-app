@@ -11,7 +11,15 @@ import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
 import { books, goals, readings, sessions, type BookFormat } from './schema';
-import type { DailyReading, EndedReading, FinishedSpan, GenreSession } from './stats-math';
+import {
+  RECENT_DAYS,
+  daysBefore,
+  recentPagesPerDay,
+  type DailyReading,
+  type EndedReading,
+  type FinishedSpan,
+  type GenreSession,
+} from './stats-math';
 
 /** Expressão SQL com a data/hora local da sessão. */
 const localStart = sql`datetime(${sessions.startedAt}, ${sessions.utcOffsetMin} || ' minutes')`;
@@ -74,6 +82,17 @@ export function getSummaryBetween(db: Database, from: string, to: string): YearS
     pagedSessions: sessionRow?.pagedSessions ?? 0,
     timedSessions: sessionRow?.timedSessions ?? 0,
   };
+}
+
+/** Páginas por dia, em média, no último mês. `null` sem página lida no período. */
+export function getRecentPace(db: Database, today = new Date()): number | null {
+  const to = toLocalDateString(today);
+  const { pagesRead } = getSummaryBetween(db, daysBefore(to, RECENT_DAYS - 1), to);
+  const [first] = db
+    .select({ day: sql<string | null>`min(date(${localStart}))` })
+    .from(sessions)
+    .all();
+  return recentPagesPerDay(pagesRead, first?.day ?? null, to);
 }
 
 export type FinishedDay = { day: string; title: string };

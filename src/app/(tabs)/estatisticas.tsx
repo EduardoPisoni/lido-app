@@ -24,6 +24,7 @@ import {
 } from '@/db/stats';
 import {
   abandonStats,
+  type AbandonStats,
   genrePace,
   longestStreak,
   readingPace,
@@ -66,6 +67,7 @@ const formatMetric = (value: number, metric: Metric) =>
   metric === 'pages' ? formatPages(value) : formatMinutes(value);
 
 export default function StatsScreen() {
+  const colors = useColors();
   const today = toLocalDateString(new Date());
   const currentYear = Number(today.slice(0, 4));
   const [chosenYear, setChosenYear] = useState(currentYear);
@@ -75,6 +77,15 @@ export default function StatsScreen() {
   // O ano escolhido pode sumir, por exemplo ao apagar todos os dados.
   const year = years.includes(chosenYear) ? chosenYear : currentYear;
   const summary = useDbQuery((db) => getYearSummary(db, year));
+  // O resumo para compartilhar só é oferecido na virada do ano: em dezembro, o do
+  // ano escolhido; em janeiro, sempre o do ano que acabou.
+  const month = today.slice(5, 7);
+  const reviewYear = month === '12' ? year : month === '01' ? currentYear - 1 : null;
+  const hasReview = useDbQuery((db) => {
+    if (reviewYear === null) return false;
+    const { booksRead, daysRead } = getYearSummary(db, reviewYear);
+    return booksRead > 0 || daysRead > 0;
+  });
   // No ano atual, compara com o mesmo trecho do ano anterior (até o mesmo dia).
   const previousYear = year - 1;
   const previousUntil =
@@ -98,6 +109,11 @@ export default function StatsScreen() {
   const daily = useDbQuery((db) => getDailyReading(db, year));
   const finishedByMonth = useDbQuery((db) => getFinishedByMonth(db, year));
   const finishedDays = useDbQuery((db) => getFinishedDays(db, year));
+  // Estas duas contam todos os anos.
+  const genrePaces = useDbQuery((db) =>
+    genrePace(getGenreSessions(db), getFinishedSpans(db), genreLabel),
+  );
+  const abandon = useDbQuery((db) => abandonStats(getEndedReadings(db), genreLabel));
 
   const months = sumByMonth(daily, metric).map((value, i) => ({
     label: MONTH_NAMES[i][0],
@@ -127,13 +143,13 @@ export default function StatsScreen() {
       <View style={styles.grid}>
         <StatTile
           value={summary.booksRead}
-          icon="book-outline"
+          icon="library-outline"
           label="livros lidos"
           {...versus(summary.booksRead, previous?.booksRead)}
         />
         <StatTile
           value={formatNumber(summary.pagesRead)}
-          icon="document-text-outline"
+          icon="book-outline"
           label="páginas"
           {...versus(summary.pagesRead, previous?.pagesRead)}
         />
@@ -158,14 +174,16 @@ export default function StatsScreen() {
         </Text>
       ) : null}
 
-      {summary.booksRead > 0 || summary.daysRead > 0 ? (
+      {reviewYear !== null && hasReview ? (
         <Button
-          label={`Resumo de ${year} para compartilhar`}
-          variant="secondary"
+          label={`Resumo de ${reviewYear} para compartilhar`}
           icon="share-social-outline"
-          onPress={() => router.push({ pathname: '/resumo', params: { ano: year } })}
+          style={{ boxShadow: `0 0 16px 2px ${colors.primaryGlow}` }}
+          onPress={() => router.push({ pathname: '/resumo', params: { ano: reviewYear } })}
         />
       ) : null}
+
+      <Divider />
 
       {goal ? (
         <Card>
@@ -197,6 +215,9 @@ export default function StatsScreen() {
           />
         </Card>
       ) : null}
+
+      {/* Conta todos os anos, mas fica aqui em cima pelo destaque. */}
+      <StreakCard />
 
       {pace.pagesPerDay !== null || pace.minutesPerSession !== null ? (
         <PaceCard
@@ -260,13 +281,19 @@ export default function StatsScreen() {
       )}
 
       {/* Daqui para baixo, os cartões contam todos os anos, não só o escolhido. */}
-      <StreakCard />
+      {genrePaces.length > 0 || abandon.overall.abandoned > 0 ? <Divider /> : null}
 
-      <GenrePaceCard />
+      {genrePaces.length > 0 ? <GenrePaceCard genres={genrePaces} /> : null}
 
-      <AbandonCard />
+      {abandon.overall.abandoned > 0 ? <AbandonCard {...abandon} /> : null}
     </Screen>
   );
+}
+
+/** Linha fina que separa partes da tela. */
+function Divider() {
+  const colors = useColors();
+  return <View style={[styles.divider, { backgroundColor: colors.border }]} />;
 }
 
 function GoalReached() {
@@ -315,7 +342,7 @@ function PaceCard({
 
   return (
     <Card>
-      <Text variant="heading">Ritmo</Text>
+      <Text variant="heading">Ritmo anual</Text>
       {items.map((item) => (
         <View key={item.label} accessible style={styles.paceRow}>
           <Text color="textSecondary" style={styles.paceLabel}>
@@ -400,12 +427,7 @@ function genrePaceItems(g: GenrePace) {
  * Ritmo em cada um dos gêneros mais lidos. Como o abandono, conta todos os
  * anos: num ano só, cada gênero tem poucas sessões.
  */
-function GenrePaceCard() {
-  const genres = useDbQuery((db) =>
-    genrePace(getGenreSessions(db), getFinishedSpans(db), genreLabel),
-  );
-  if (genres.length === 0) return null;
-
+function GenrePaceCard({ genres }: { genres: GenrePace[] }) {
   return (
     <Card>
       <Text variant="heading">Ritmo por gênero</Text>
@@ -451,10 +473,8 @@ const abandonRatio = ({ abandoned, ended, rate }: AbandonCount) =>
  * Livros abandonados, no geral e por gênero. Não depende do ano escolhido:
  * abandonos são poucos, e só no total dá para ver um padrão.
  */
-function AbandonCard() {
+function AbandonCard({ overall, genres }: AbandonStats) {
   const colors = useColors();
-  const { overall, genres } = useDbQuery((db) => abandonStats(getEndedReadings(db), genreLabel));
-  if (overall.abandoned === 0) return null;
 
   return (
     <Card>
@@ -539,6 +559,7 @@ function StreakCard() {
 }
 
 const styles = StyleSheet.create({
+  divider: { height: 1, marginVertical: Spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
   streaks: { flexDirection: 'row', gap: Spacing.md },
   streak: { flex: 1 },

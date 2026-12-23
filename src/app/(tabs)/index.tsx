@@ -20,13 +20,14 @@ import { getQuoteOfTheDay } from '@/db/notes';
 import {
   getCurrentReadings,
   getGoal,
+  getRecentPace,
   getStreakStatus,
   getYearSummary,
   type CurrentReading,
 } from '@/db/stats';
-import { booksBehindGoal, forecastFinish } from '@/db/stats-math';
+import { RECENT_DAYS, booksBehindGoal, forecastFinish } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatBooks, formatNumber, formatPages } from '@/lib/format';
+import { formatAverage, formatBooks, formatNumber, formatPages } from '@/lib/format';
 import { Radius, Spacing, useColors } from '@/theme';
 
 export default function TodayScreen() {
@@ -34,6 +35,7 @@ export default function TodayScreen() {
   const readings = useDbQuery((db) => getCurrentReadings(db));
   const { streak, readToday } = useDbQuery((db) => getStreakStatus(db));
   const summary = useDbQuery((db) => getYearSummary(db, year));
+  const pace = useDbQuery((db) => getRecentPace(db));
   const goal = useDbQuery((db) => getGoal(db, year));
   const quote = useDbQuery((db) => getQuoteOfTheDay(db));
 
@@ -76,10 +78,18 @@ export default function TodayScreen() {
           icon="flame-outline"
           label={streak === 1 ? 'dia seguido' : 'dias seguidos'}
         />
+        {pace === null ? null : (
+          <StatTile
+            value={formatAverage(pace)}
+            icon="book-outline"
+            label="páginas por dia"
+            detail={`média dos últimos ${RECENT_DAYS} dias`}
+          />
+        )}
         {goal ? null : (
           <StatTile
             value={summary.booksRead}
-            icon="book-outline"
+            icon="library-outline"
             label={`livros lidos em ${year}`}
           />
         )}

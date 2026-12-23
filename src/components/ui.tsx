@@ -319,9 +319,9 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
 }
 
 /**
- * Número grande com legenda, usado nos resumos de estatística. `icon` vai antes
- * da legenda e diz do que é o número (páginas, horas...). `detail` vai numa
- * linha abaixo; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
+ * Número grande com legenda, usado nos resumos de estatística. `icon` vai ao
+ * lado do número e diz do que ele é (páginas, horas...). `detail` vai numa
+ * linha abaixo da legenda; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
  */
 export function StatTile({
   value,
@@ -339,13 +339,21 @@ export function StatTile({
   const colors = useColors();
   return (
     <Card style={styles.statTile}>
-      <Text variant="number">{value}</Text>
-      <View style={styles.statLabel}>
-        {icon ? <Ionicons name={icon} size={16} color={colors.primary} /> : null}
-        <Text variant="caption" color="textSecondary" style={styles.statLabelText}>
-          {label}
+      <View style={styles.statValue}>
+        {icon ? <Ionicons name={icon} size={24} color={colors.primary} /> : null}
+        {/* Números compridos ("12h 35min") encolhem para caber ao lado do ícone. */}
+        <Text
+          variant="number"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
+          style={styles.statNumber}>
+          {value}
         </Text>
       </View>
+      <Text variant="caption" color="textSecondary">
+        {label}
+      </Text>
       {detail ? (
         <Text
           variant="caption"
@@ -457,12 +465,12 @@ const styles = StyleSheet.create({
     flexBasis: '45%',
     gap: Spacing.xs,
   },
-  statLabel: {
+  statValue: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: Spacing.sm,
   },
-  statLabelText: {
+  statNumber: {
     flexShrink: 1,
   },
   progressTrack: {

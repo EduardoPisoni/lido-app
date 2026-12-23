@@ -23,6 +23,8 @@ export type Palette = {
   primary: string;
   /** Texto sobre `primary` */
   onPrimary: string;
+  /** Brilho verde em volta de um botão em destaque (resumo do ano em Estatísticas) */
+  primaryGlow: string;
   /** Verde mais claro: coluna selecionada nos gráficos */
   primaryLight: string;
   /** Cinza neutro: menor valor nos gráficos (sem vermelho, para não parecer erro) */
@@ -68,6 +70,7 @@ export const Colors: { light: Palette; dark: Palette } = {
     textSecondary: '#6B6A64',
     primary: '#1F5F5B',
     onPrimary: '#FFFFFF',
+    primaryGlow: 'rgba(31, 95, 91, 0.45)',
     primaryLight: '#5E9C96',
     chartLow: '#C4C0B8',
     trendUp: '#2F7D4A',
@@ -101,6 +104,7 @@ export const Colors: { light: Palette; dark: Palette } = {
     textSecondary: '#A8A49C',
     primary: '#7DC0B8',
     onPrimary: '#10201E',
+    primaryGlow: 'rgba(125, 192, 184, 0.45)',
     primaryLight: '#B9E0DB',
     chartLow: '#8A8680',
     trendUp: '#8FD19E',

@@ -150,7 +150,7 @@ export default function BookScreen() {
           />
           {book.pagesRead > 0 ? <StatTile
               value={book.pagesRead}
-              icon="document-text-outline"
+              icon="book-outline"
               label="páginas lidas"
             /> : null}
           {book.minutesRead > 0 ? (
