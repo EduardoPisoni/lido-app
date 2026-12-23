@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import type { ComponentRef, Ref } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text as RNText, View, type TextProps } from 'react-native';
 
 import type { YearReview } from '@/db/year-review';
-import { formatMinutes, formatNumber, formatPages } from '@/lib/format';
+import { formatBooks, formatMinutes, formatNumber, formatPages } from '@/lib/format';
+import { goalTitle } from '@/lib/goal-period';
 import { Colors, Fonts } from '@/theme';
 
 /** Altura sobre largura: 9:16, o formato dos stories (1080 × 1920). */
@@ -36,6 +37,31 @@ const C = {
 };
 
 const MAX_VISIBLE_COVERS = 6;
+
+/** A altura da imagem é fixa, então o texto não segue o tamanho de letra do celular. */
+function Text(props: TextProps) {
+  return <RNText allowFontScaling={false} {...props} />;
+}
+
+/** Uma meta aparece com o progresso dela; várias, com quantas foram alcançadas. */
+function goalHighlight(goals: YearReview['goals']) {
+  if (goals.length === 0) return null;
+  const icon = 'flag-outline' as const;
+  if (goals.length === 1) {
+    const [goal] = goals;
+    return {
+      icon,
+      label: goalTitle(goal),
+      value: `${formatNumber(goal.booksRead)} de ${formatBooks(goal.booksTarget)}`,
+    };
+  }
+  const reached = goals.filter((goal) => goal.booksRead >= goal.booksTarget).length;
+  return {
+    icon,
+    label: 'Metas alcançadas',
+    value: `${formatNumber(reached)} de ${formatNumber(goals.length)}`,
+  };
+}
 
 /**
  * O resumo do ano desenhado como uma imagem para compartilhar. Os tamanhos
@@ -76,6 +102,7 @@ export function YearReviewCard({
       label: 'Gênero mais lido',
       value: review.topGenre,
     },
+    goalHighlight(review.goals),
   ].filter((item) => !!item);
 
   return (

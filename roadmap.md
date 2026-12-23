@@ -48,8 +48,8 @@ ele exige do modelo atual.
   ano", que gera um PNG de 1080 × 1920 (stories) e abre a folha de
   compartilhamento.
 - A imagem traz livros lidos, páginas, horas, dias lendo, até 6 capas,
-  melhor mês, maior sequência, gênero mais lido e o favorito do ano (maior
-  nota). Sempre nas cores claras da marca, igual em qualquer tema.
+  melhor mês, maior sequência, gênero mais lido, metas e o favorito do ano (maior
+  nota). Abaixo dela, a tela lista as metas que terminam no ano. Sempre nas cores claras da marca, igual em qualquer tema.
 - Captura com react-native-view-shot, que já vem no Expo Go.
 - Ainda a conferir no aparelho: se tudo cabe no 9:16 e a captura no Android.
 
