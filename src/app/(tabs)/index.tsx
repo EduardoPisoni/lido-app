@@ -74,12 +74,14 @@ export default function TodayScreen() {
 
       <View style={styles.row}>
         <StatTile
+          wide
           value={streak}
           icon="flame-outline"
           label={streak === 1 ? 'dia seguido' : 'dias seguidos'}
         />
         {pace === null ? null : (
           <StatTile
+            wide
             value={formatAverage(pace)}
             icon="book-outline"
             label="páginas por dia"

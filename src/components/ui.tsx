@@ -341,7 +341,7 @@ export function StatValue({ value, icon }: { value: string | number; icon?: Icon
  * Número grande com legenda, usado nos resumos de estatística. `icon` vai ao
  * lado do número e diz do que ele é (páginas, horas...). `detail` vai numa
  * linha abaixo da legenda; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
- * `description` explica como o número é calculado.
+ * `description` explica como o número é calculado. `wide` ocupa a linha inteira.
  */
 export function StatTile({
   value,
@@ -350,6 +350,7 @@ export function StatTile({
   detail,
   trend,
   description,
+  wide = false,
 }: {
   value: string | number;
   label: string;
@@ -357,10 +358,11 @@ export function StatTile({
   detail?: string;
   trend?: 'up' | 'down';
   description?: string;
+  wide?: boolean;
 }) {
   const colors = useColors();
   return (
-    <Card style={styles.statTile}>
+    <Card style={[styles.statTile, wide && styles.statTileWide]}>
       <StatValue value={value} icon={icon} />
       <Text variant="caption" color="textSecondary">
         {label}
@@ -491,6 +493,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '45%',
     gap: Spacing.xs,
+  },
+  statTileWide: {
+    flexBasis: '100%',
   },
   statValue: {
     flexDirection: 'row',
