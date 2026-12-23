@@ -1,5 +1,5 @@
 /**
- * Cartões da aba Ajustes.
+ * Cartões da tela Ajustes.
  */
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Linking } from 'react-native';
@@ -16,111 +16,18 @@ import {
 } from '@/db/backup';
 import { formatDateBr, toLocalDateString } from '@/db/dates';
 import { exportBooks, exportNotes, exportSessions, type CsvExport } from '@/db/export';
-import { deleteGoal, saveGoal } from '@/db/goals';
 import { importBooks, planImport, type ImportPlan } from '@/db/import';
 import { STATUS_OPTIONS } from '@/db/labels';
 import type { ReadingStatus } from '@/db/schema';
-import { getGoal } from '@/db/stats';
-import { useDbQuery } from '@/db/use-db-query';
 import {
   formatBooks,
   formatNumber,
-  formatPages,
   maskTime,
-  onlyDigits,
   parseTime,
 } from '@/lib/format';
 import { ImportError, parseGoodreadsCsv } from '@/lib/goodreads';
 import { canNotify, disableReminder, enableReminder, getReminderTime } from '@/lib/reminder';
 import { pickTextFile, shareBackupFile, shareCsv } from '@/lib/share-file';
-
-/** Meta de leitura do ano atual. */
-export function GoalCard() {
-  const year = new Date().getFullYear();
-  const goal = useDbQuery((db) => getGoal(db, year));
-  return (
-    <Accordion
-      title={`Meta de ${year}`}
-      summary={
-        goal
-          ? `Sua meta: ${formatBooks(goal.booksTarget)}${
-              goal.pagesTarget ? ` e ${formatPages(goal.pagesTarget)}` : ''
-            }.`
-          : 'Defina quantos livros quer ler e acompanhe em Estatísticas.'
-      }>
-      <GoalForm
-        // Recomeça os campos se a meta mudar por fora, por exemplo ao apagar os dados.
-        key={`${goal?.booksTarget}-${goal?.pagesTarget}`}
-        year={year}
-        books={goal?.booksTarget ?? null}
-        pages={goal?.pagesTarget ?? null}
-      />
-      {goal ? (
-        <Button
-          label="Remover meta"
-          variant="danger"
-          icon="trash-outline"
-          onPress={() => confirmRemoveGoal(year)}
-        />
-      ) : null}
-    </Accordion>
-  );
-}
-
-function confirmRemoveGoal(year: number) {
-  Alert.alert(`Remover a meta de ${year}?`, 'O progresso deixa de aparecer em Hoje e em Estatísticas.', [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Remover', style: 'destructive', onPress: () => deleteGoal(db, year) },
-  ]);
-}
-
-function GoalForm({
-  year,
-  books,
-  pages,
-}: {
-  year: number;
-  books: number | null;
-  pages: number | null;
-}) {
-  const [booksText, setBooksText] = useState(books ? String(books) : '');
-  const [pagesText, setPagesText] = useState(pages ? String(pages) : '');
-  const [errors, setErrors] = useState<{ books?: string; pages?: string }>({});
-
-  const save = () => {
-    const booksTarget = Number(booksText);
-    const pagesTarget = pagesText ? Number(pagesText) : null;
-    const found = {
-      books: booksTarget > 0 ? undefined : 'Informe quantos livros quer ler.',
-      pages: pagesTarget === 0 ? 'As páginas precisam ser mais que zero.' : undefined,
-    };
-    setErrors(found);
-    if (found.books || found.pages) return;
-    saveGoal(db, { year, booksTarget, pagesTarget });
-  };
-
-  return (
-    <>
-      <TextField
-        label="Livros no ano"
-        value={booksText}
-        onChangeText={(t) => setBooksText(onlyDigits(t))}
-        error={errors.books}
-        keyboardType="number-pad"
-        maxLength={4}
-      />
-      <TextField
-        label="Páginas no ano (opcional)"
-        value={pagesText}
-        onChangeText={(t) => setPagesText(onlyDigits(t))}
-        error={errors.pages}
-        keyboardType="number-pad"
-        maxLength={6}
-      />
-      <Button label="Salvar meta" icon="checkmark" onPress={save} />
-    </>
-  );
-}
 
 /** Notificação diária para lembrar de ler. */
 export function ReminderCard() {

@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text as RNText,
   TextInput,
@@ -19,9 +18,19 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { RevealScrollView, useRevealed } from '@/components/reveal';
 import {
   Radius,
   Spacing,
@@ -76,13 +85,13 @@ export function Screen({ title, subtitle, children, safeAreaTop = false }: Scree
         behavior="padding"
         enabled={Platform.OS === 'android'}
         style={{ flex: 1 }}>
-        <ScrollView
+        <RevealScrollView
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.screenContent}>
           <ScreenHeader title={title} subtitle={subtitle} />
           {children}
-        </ScrollView>
+        </RevealScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -244,18 +253,23 @@ export function ChipGroup<T extends string>({
   );
 }
 
-/** Botão só com ícone, do tamanho mínimo de toque (44 pt). */
+/**
+ * Botão só com ícone, do tamanho mínimo de toque (44 pt). Com `small`, é desenhado
+ * menor, para dentro de cartões, mas a área de toque continua a mesma.
+ */
 export function IconButton({
   icon,
   label,
   onPress,
   selected = false,
+  small = false,
 }: {
   icon: IconName;
   /** Lido pelo leitor de tela */
   label: string;
   onPress: () => void;
   selected?: boolean;
+  small?: boolean;
 }) {
   const colors = useColors();
   return (
@@ -264,34 +278,45 @@ export function IconButton({
       accessibilityLabel={label}
       aria-selected={selected}
       onPress={onPress}
+      hitSlop={small ? 6 : undefined}
       style={({ pressed }) => [
         styles.iconButton,
+        small && styles.iconButtonSmall,
         {
           backgroundColor: selected ? colors.primary : colors.surface,
           borderColor: selected ? colors.primary : colors.border,
         },
         pressed && { opacity: 0.8 },
       ]}>
-      <Ionicons name={icon} size={20} color={selected ? colors.onPrimary : colors.text} />
+      <Ionicons
+        name={icon}
+        size={small ? 16 : 20}
+        color={selected ? colors.onPrimary : colors.text}
+      />
     </Pressable>
   );
 }
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
+  /** Ícone pequeno antes do rótulo, que diz do que é o campo (data, livros...) */
+  icon?: IconName;
   hint?: string;
   error?: string;
 };
 
 /** Campo de texto com rótulo, dica e mensagem de erro. */
-export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
+export function TextField({ label, icon, hint, error, ...rest }: TextFieldProps) {
   const colors = useColors();
   const message = error ?? hint;
   return (
     <View style={styles.field}>
-      <Text variant="caption" color="textSecondary">
-        {label}
-      </Text>
+      <View style={styles.fieldLabel}>
+        {icon ? <Ionicons name={icon} size={16} color={colors.textSecondary} /> : null}
+        <Text variant="caption" color="textSecondary" style={styles.fieldLabelText}>
+          {label}
+        </Text>
+      </View>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.textSecondary}
@@ -397,15 +422,54 @@ export function Divider() {
 
 /**
  * Barra de progresso simples (0 a 1). Com `goal`, é a barra de uma meta: ao
- * chegar a 100% fica amarela (cor de destaque, a das conquistas).
+ * chegar a 100% fica amarela (cor de destaque, a das conquistas) e enche do
+ * zero na primeira vez que aparece na tela.
  */
 export function ProgressBar({ value, goal = false }: { value: number; goal?: boolean }) {
   const colors = useColors();
   const pct = Math.max(0, Math.min(1, value)) * 100;
-  const fill = goal && value >= 1 ? colors.accent : colors.primary;
   return (
     <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
-      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: fill }]} />
+      {goal ? (
+        <GoalFill pct={pct} color={value >= 1 ? colors.accent : colors.primary} />
+      ) : (
+        <View
+          style={[styles.progressFill, { width: `${pct}%`, backgroundColor: colors.primary }]}
+        />
+      )}
+    </View>
+  );
+}
+
+const FILL_MS = 900;
+
+/**
+ * Preenchimento que enche na primeira vez que a barra aparece na tela e, depois,
+ * vai do valor antigo ao novo. Com "reduzir movimento" ligado no celular, não anima.
+ */
+function GoalFill({ pct, color }: { pct: number; color: string }) {
+  const { ref, revealed, focused, onLayout } = useRevealed();
+  const filled = useSharedValue(0);
+
+  useAnimatedReaction(
+    // Com outra tela por cima, espera: a mudança de valor é vista na volta.
+    () => (revealed.value && focused ? pct : null),
+    (target) => {
+      if (target === null) return;
+      filled.value = withTiming(target, { duration: FILL_MS, easing: Easing.out(Easing.cubic) });
+    },
+    [pct, focused],
+  );
+
+  // Desliza a barra cheia para dentro do trilho em vez de mudar a largura, que
+  // refaria o layout a cada quadro.
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${filled.value - 100}%` }],
+  }));
+
+  return (
+    <View ref={ref} collapsable={false} onLayout={onLayout} style={styles.progressGoal}>
+      <Animated.View style={[styles.progressFill, { backgroundColor: color }, style]} />
     </View>
   );
 }
@@ -472,8 +536,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconButtonSmall: {
+    width: 32,
+    height: 32,
+  },
   field: {
     gap: Spacing.xs,
+  },
+  fieldLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+  },
+  fieldLabelText: {
+    flexShrink: 1,
   },
   input: {
     fontFamily: Typography.body.fontFamily,
@@ -516,6 +592,9 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: Radius.pill,
     overflow: 'hidden',
+  },
+  progressGoal: {
+    height: '100%',
   },
   progressFill: {
     height: '100%',

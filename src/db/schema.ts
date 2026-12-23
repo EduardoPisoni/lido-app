@@ -5,7 +5,7 @@
  * - books:    o catálogo (um livro, com título, autores, total de páginas...).
  * - readings: uma passagem do usuário por um livro. Releitura = nova linha.
  * - sessions: cada vez que o usuário leu. É a fonte de quase todas as estatísticas.
- * - goals:    meta de leitura de cada ano.
+ * - goals:    metas gerais de leitura, cada uma com um período.
  * - notes:    anotações e citações de um livro (valem para todas as leituras dele).
  *
  * Depois de mudar este arquivo, gere a migração com `npm run db:generate`.
@@ -112,7 +112,10 @@ export const sessions = sqliteTable(
 
 export const goals = sqliteTable('goals', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  year: integer('year').notNull().unique(),
+  /** Primeiro dia da meta (AAAA-MM-DD) */
+  startsOn: text('starts_on').notNull(),
+  /** Último dia, incluído. Depois dele, a meta fica guardada como histórico. */
+  endsOn: text('ends_on').notNull(),
   booksTarget: integer('books_target').notNull(),
   pagesTarget: integer('pages_target'),
 });

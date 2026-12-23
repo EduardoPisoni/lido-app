@@ -10,6 +10,8 @@
  * puder mais ser lido como está, suba BACKUP_FORMAT_VERSION e converta os
  * arquivos antigos em parseBackup.
  */
+import { yearPeriod } from '@/lib/goal-period';
+
 import type { Database } from './client';
 import {
   BOOK_FORMATS,
@@ -25,7 +27,7 @@ import {
 } from './schema';
 import { deleteAllRows } from './seed';
 
-export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FORMAT_VERSION = 2;
 const BACKUP_APP = 'lido';
 
 /** Tipo de cada coluna, para conferir o arquivo antes de tocar no banco. */
@@ -96,7 +98,7 @@ const TABLES = {
   goals: {
     table: goals,
     label: 'meta',
-    columns: { id: int, year: int, booksTarget: int, pagesTarget: intOrNull },
+    columns: { id: int, startsOn: text, endsOn: text, booksTarget: int, pagesTarget: intOrNull },
   },
   notes: {
     table: notes,
@@ -185,7 +187,8 @@ export function parseBackup(content: string): Backup {
     if (!Array.isArray(rows)) throw new BackupError('O arquivo de backup está incompleto.');
     const { columns, label } = TABLES[name];
     tables[name] = rows.map((row, index) => {
-      const checked = checkRow(row, columns);
+      const current = name === 'goals' && version === 1 ? upgradeGoal(row) : row;
+      const checked = checkRow(current, columns);
       if (!checked) {
         throw new BackupError(
           `O arquivo de backup está corrompido (${label} ${index + 1} com dados inválidos).`,
@@ -195,6 +198,12 @@ export function parseBackup(content: string): Backup {
     });
   }
   return { app: BACKUP_APP, formatVersion: version, exportedAt: data.exportedAt, tables };
+}
+
+/** Até a versão 1, a meta era sempre de um ano (`year`), sem período. */
+function upgradeGoal(row: unknown): unknown {
+  if (!isObject(row) || !Number.isInteger(row.year)) return row;
+  return { ...row, ...yearPeriod(row.year as number) };
 }
 
 /** Devolve só as colunas conhecidas, ou null se alguma não tiver o tipo esperado. */

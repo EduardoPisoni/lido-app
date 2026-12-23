@@ -7,6 +7,8 @@
  */
 import { count, sql } from 'drizzle-orm';
 
+import { monthsPeriod, yearPeriod } from '@/lib/goal-period';
+
 import type { Database } from './client';
 import { currentTimeZone, toLocalDateString, utcOffsetMinutes } from './dates';
 import {
@@ -243,8 +245,10 @@ export function seedSampleData(db: Database, today = new Date()) {
     const year = today.getFullYear();
     tx.insert(goals)
       .values([
-        { year: year - 1, booksTarget: 12 },
-        { year, booksTarget: 15, pagesTarget: 4000 },
+        { ...yearPeriod(year - 1), booksTarget: 12 },
+        { ...yearPeriod(year), booksTarget: 15, pagesTarget: 4000 },
+        // Uma segunda meta em andamento, de três meses, desde o começo do mês.
+        { ...monthsPeriod(`${toLocalDateString(today).slice(0, 7)}-01`, 3), booksTarget: 4 },
       ])
       .run();
   });

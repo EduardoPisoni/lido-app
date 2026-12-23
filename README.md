@@ -81,17 +81,18 @@ Um livro adicionado como **"Lido"** sem data de término não conta em nenhum an
 
 Na primeira vez que o app abre em modo de desenvolvimento, ele cria **um ano de leituras fictícias** (cerca de 20 livros e algumas centenas de sessões), para você ver as estatísticas funcionando antes de ter seu próprio histórico.
 
-Na aba **Ajustes** você pode apagar tudo ou carregar os exemplos de novo.
+Em **Ajustes** (o botão no topo, à direita) você pode apagar tudo ou carregar os exemplos de novo.
 
 ## Primeira abertura
 
-Quem instala o app e ainda não tem dados vê uma tela de boas-vindas que pede a meta de livros do ano e o livro que está lendo agora. As duas coisas são opcionais. Em modo de desenvolvimento os dados de exemplo pulam essa tela; para vê-la, use **Ver boas-vindas de novo** na aba **Ajustes**.
+Quem instala o app e ainda não tem dados vê uma tela de boas-vindas que pede a meta de livros do ano e o livro que está lendo agora. As duas coisas são opcionais. Em modo de desenvolvimento os dados de exemplo pulam essa tela; para vê-la, use **Ver boas-vindas de novo** em **Ajustes**.
 
-## Meta, lembrete e exportação
+## Metas, lembrete e exportação
 
-Tudo na aba **Ajustes**:
+Na aba **Metas**, você cria metas de livros e, se quiser, de páginas, para o ano, por alguns meses ou entre duas datas. Pode haver várias ao mesmo tempo, e as encerradas ficam como histórico. O progresso também aparece em Hoje e em Estatísticas.
 
-- **Meta do ano:** livros e, se quiser, páginas. O progresso aparece em Estatísticas.
+Em **Ajustes**:
+
 - **Lembrete diário:** uma notificação por dia no horário escolhido, agendada no próprio celular. Funciona no Expo Go.
 - **Exportar em CSV:** um arquivo com as leituras e outro com os livros, para abrir no Excel ou no Google Planilhas.
 
@@ -136,7 +137,9 @@ src/
     livro/edicoes.tsx  Modal "Edições" (todas as edições de um resultado da busca)
     livro/novo.tsx     Modal "Dados do livro" (cadastro, preenchido pela busca ou manual)
     livro/[id]/        Detalhes do livro (index) e modal "Editar livro" (editar)
-    (tabs)/            As quatro abas: Hoje, Estante, Estatísticas e Ajustes
+    ajustes.tsx        Ajustes: lembrete, backup, importação e dados
+    meta.tsx           Modal "Meta de leitura" (criar ou editar uma meta)
+    (tabs)/            As quatro abas: Hoje, Estante, Estatísticas e Metas (em andamento, próximas e encerradas)
   components/          Componentes visuais (botão, cartão, textos...)
   db/
     schema.ts          Modelo de dados: books, readings, sessions, goals
@@ -147,7 +150,7 @@ src/
     sessions.ts        Registro de sessões de leitura
     session-plan.ts    Regras de página e horário de uma sessão nova
     stats.ts           Consultas de estatística
-    goals.ts           Meta de cada ano
+    goals.ts           Metas gerais, em andamento e encerradas
     export.ts          Conteúdo dos arquivos CSV
     stats-math.ts      Contas das estatísticas: meses, sequências e mapa de calor
     use-db-query.ts    Hook que atualiza a tela quando os dados mudam
@@ -167,7 +170,7 @@ drizzle/               Migrações do banco (geradas automaticamente)
 | `books`    | O catálogo: título, autores, ISBN, total de páginas, capa, gêneros, sinopse, formato e origem dos dados |
 | `readings` | Cada passagem por um livro: status (quero ler, lendo, lido, abandonado), datas de início e fim, nota |
 | `sessions` | Cada vez que você leu: horário, fuso, página inicial e final, minutos (opcional) e local             |
-| `goals`    | Meta de livros (e de páginas, opcional) de cada ano                                                  |
+| `goals`    | Metas de livros (e de páginas, opcional) de um período; as encerradas ficam como histórico           |
 
 Um livro conta como "lido no ano" pela data em que foi terminado. Releitura é uma nova linha em `readings`, então conta de novo. O horário de cada sessão é guardado em UTC junto com o fuso, para que uma leitura às 23h não caia no dia seguinte nas estatísticas.
 

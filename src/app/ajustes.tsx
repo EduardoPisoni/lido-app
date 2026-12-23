@@ -1,7 +1,8 @@
 import { Alert } from 'react-native';
 
-import { BackupCard, ExportCard, GoalCard, ImportCard, ReminderCard } from '@/components/settings-cards';
-import { Accordion, Button, Screen, Text } from '@/components/ui';
+import { FormScreen } from '@/components/form';
+import { BackupCard, ExportCard, ImportCard, ReminderCard } from '@/components/settings-cards';
+import { Accordion, Button, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import { clearAllData, seedSampleData } from '@/db/seed';
 import { resetWelcome } from '@/lib/welcome';
@@ -30,8 +31,7 @@ export default function SettingsScreen() {
     );
 
   return (
-    <Screen title="Ajustes" subtitle="Meta anual, lembrete e seus dados">
-      <GoalCard />
+    <FormScreen>
       <ReminderCard />
       <BackupCard />
       <ImportCard />
@@ -53,6 +53,6 @@ export default function SettingsScreen() {
           <Button label="Ver boas-vindas de novo" variant="secondary" onPress={resetWelcome} />
         ) : null}
       </Accordion>
-    </Screen>
+    </FormScreen>
   );
 }

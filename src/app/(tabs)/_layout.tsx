@@ -27,7 +27,7 @@ export default function TabsLayout() {
     <View style={{ flex: 1 }}>
       <Tabs
         screenOptions={{
-          // Cabeçalho fixo com a logo, igual em todas as abas.
+          // Cabeçalho fixo com a logo e o botão de Ajustes, igual em todas as abas.
           header: () => <AppHeader />,
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.textSecondary,
@@ -51,8 +51,8 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="ajustes"
-          options={{ title: 'Ajustes', tabBarIcon: tabIcon('settings-outline', 'settings') }}
+          name="metas"
+          options={{ title: 'Metas', tabBarIcon: tabIcon('flag-outline', 'flag') }}
         />
       </Tabs>
       <RegisterFab />

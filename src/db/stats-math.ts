@@ -212,15 +212,18 @@ export function forecastFinish(
 }
 
 /**
- * Comparação com a meta do ano, supondo um ritmo constante: até hoje, o
- * esperado seria a meta vezes a fração do ano que passou. Devolve quantos
+ * Comparação com a meta, supondo um ritmo constante: até hoje, o esperado seria
+ * a meta vezes a fração do período que passou. Devolve quantos
  * livros faltam para alcançar esse esperado (0 = no ritmo ou à frente).
  */
-export function booksBehindGoal(booksRead: number, target: number, today: string): number {
-  const year = today.slice(0, 4);
-  const daysInYear = daysInclusive(`${year}-01-01`, `${year}-12-31`);
-  const elapsed = daysInclusive(`${year}-01-01`, today);
-  const expected = Math.floor((target * elapsed) / daysInYear);
+export function booksBehindGoal(
+  booksRead: number,
+  goal: { startsOn: string; endsOn: string; booksTarget: number },
+  today: string,
+): number {
+  const totalDays = daysInclusive(goal.startsOn, goal.endsOn);
+  const elapsed = daysInclusive(goal.startsOn, today);
+  const expected = Math.floor((goal.booksTarget * elapsed) / totalDays);
   return Math.max(0, expected - booksRead);
 }
 
