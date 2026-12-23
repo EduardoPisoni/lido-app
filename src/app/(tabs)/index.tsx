@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { TodayGoal } from '@/components/book-goal-card';
 import { BookCover, pageProgress } from '@/components/book-cover';
 import { FlickeringFlame } from '@/components/flickering-flame';
 import { QuoteItem } from '@/components/quote-item';
@@ -25,7 +26,7 @@ import {
   getYearSummary,
   type CurrentReading,
 } from '@/db/stats';
-import { RECENT_DAYS, booksBehindGoal, forecastFinish } from '@/db/stats-math';
+import { RECENT_DAYS, bookGoalPlan, booksBehindGoal, forecastFinish } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatAverage, formatBooks, formatNumber, formatPages } from '@/lib/format';
 import { Radius, Spacing, useColors } from '@/theme';
@@ -51,6 +52,7 @@ export default function TodayScreen() {
             LENDO AGORA
           </Text>
           <CurrentBook reading={current} />
+          <CurrentGoal reading={current} />
           {readings.length > 1 ? (
             <ReadingPicker
               readings={readings}
@@ -147,6 +149,23 @@ function CurrentBook({ reading }: { reading: CurrentReading }) {
       </View>
     </Pressable>
   );
+}
+
+/** Barra da meta de hoje do livro escolhido. Sem meta em páginas para hoje, não aparece. */
+function CurrentGoal({ reading }: { reading: CurrentReading }) {
+  const audiobook = reading.format === 'audiobook';
+  const { todayTarget } = bookGoalPlan(
+    { pagesPerDay: audiobook ? null : reading.goalPagesPerDay, days: reading.goalDays },
+    {
+      totalPages: audiobook ? null : reading.totalPages,
+      currentPage: reading.currentPage,
+      pagesToday: reading.pagesToday,
+      startDay: reading.startedOn ?? reading.firstDay,
+    },
+    toLocalDateString(new Date()),
+  );
+  if (todayTarget === null) return null;
+  return <TodayGoal pagesToday={reading.pagesToday} target={todayTarget} />;
 }
 
 /** Quanto falta: páginas numa linha e dias na outra, cada uma com seu ícone. */

@@ -71,6 +71,8 @@ const TABLES = {
       finishedOn: textOrNull,
       rating: intOrNull,
       format: oneOf(BOOK_FORMATS, true),
+      goalPagesPerDay: intOrNull,
+      goalDays: intOrNull,
       createdAt: text,
     },
   },

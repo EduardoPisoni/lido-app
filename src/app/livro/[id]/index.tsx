@@ -6,6 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover, coverProgress, grayscaleStyle } from '@/components/book-cover';
+import { BookGoalCard } from '@/components/book-goal-card';
 import { BookNotFound } from '@/components/book-not-found';
 import { Select } from '@/components/select';
 import { StarRating } from '@/components/star-rating';
@@ -149,6 +150,10 @@ export default function BookScreen() {
       {/* Audiobooks não registram página, então não há o que prever. */}
       {book.status === 'want_to_read' && book.format !== 'audiobook' && book.totalPages ? (
         <ExpectationCard totalPages={book.totalPages} />
+      ) : null}
+
+      {book.status === 'want_to_read' || book.status === 'reading' ? (
+        <BookGoalCard book={book} sessions={sessions} />
       ) : null}
 
       {book.sessionCount > 0 ? (

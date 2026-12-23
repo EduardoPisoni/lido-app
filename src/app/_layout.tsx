@@ -70,6 +70,10 @@ function AppStack() {
           name="livro/[id]/anotacao"
           options={{ presentation: 'modal', title: 'Anotação' }}
         />
+        <Stack.Screen
+          name="livro/[id]/meta"
+          options={{ presentation: 'modal', title: 'Meta de leitura' }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={!welcomeDone}>
         <Stack.Screen name="boas-vindas" options={{ headerShown: false, animation: 'fade' }} />

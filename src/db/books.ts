@@ -135,6 +135,9 @@ export type ReadingDetails = BookInput & {
   readingId: number;
   bookId: number;
   rating: number | null;
+  /** Meta desta leitura (ver `bookGoalPlan`); null sem meta */
+  goalPagesPerDay: number | null;
+  goalDays: number | null;
   coverUrl: string | null;
   currentPage: number;
   sessionCount: number;
@@ -162,6 +165,8 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
       startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
       rating: readings.rating,
+      goalPagesPerDay: readings.goalPagesPerDay,
+      goalDays: readings.goalDays,
       isbn: books.isbn,
       genres: books.genres,
       coverUrl: books.coverUrl,
@@ -268,6 +273,18 @@ export function setReadingStatus(
 /** Nota de 1 a 5 da leitura; `null` tira a nota. */
 export function setRating(db: Database, readingId: number, rating: number | null) {
   db.update(readings).set({ rating }).where(eq(readings.id, readingId)).run();
+}
+
+/** Meta da leitura: páginas por dia, dias para ler ou os dois. Tudo `null` tira a meta. */
+export function setReadingGoal(
+  db: Database,
+  readingId: number,
+  goal: { pagesPerDay: number | null; days: number | null },
+) {
+  db.update(readings)
+    .set({ goalPagesPerDay: goal.pagesPerDay, goalDays: goal.days })
+    .where(eq(readings.id, readingId))
+    .run();
 }
 
 /** Marca que o livro lido terminou hoje. */
