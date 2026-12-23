@@ -84,15 +84,22 @@ export function getSummaryBetween(db: Database, from: string, to: string): YearS
   };
 }
 
-/** Páginas por dia, em média, no último mês. `null` sem página lida no período. */
-export function getRecentPace(db: Database, today = new Date()): number | null {
+/**
+ * Páginas por dia, em média, nos últimos `periodDays` dias (o último mês, se não
+ * informado). `null` sem página lida no período.
+ */
+export function getRecentPace(
+  db: Database,
+  periodDays: number = RECENT_DAYS,
+  today = new Date(),
+): number | null {
   const to = toLocalDateString(today);
-  const { pagesRead } = getSummaryBetween(db, daysBefore(to, RECENT_DAYS - 1), to);
+  const { pagesRead } = getSummaryBetween(db, daysBefore(to, periodDays - 1), to);
   const [first] = db
     .select({ day: sql<string | null>`min(date(${localStart}))` })
     .from(sessions)
     .all();
-  return recentPagesPerDay(pagesRead, first?.day ?? null, to);
+  return recentPagesPerDay(pagesRead, first?.day ?? null, to, periodDays);
 }
 
 export type FinishedDay = { day: string; title: string };

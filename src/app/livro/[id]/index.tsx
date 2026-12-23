@@ -13,8 +13,11 @@ import { useStatusOptions } from '@/components/status-badge';
 import {
   Button,
   Card,
+  Description,
+  Divider,
   ProgressBar,
   StatTile,
+  StatValue,
   Text,
 } from '@/components/ui';
 import {
@@ -33,8 +36,10 @@ import { getBookNotes } from '@/db/notes';
 import type { Note } from '@/db/schema';
 import { sessionDay, type ExistingSession } from '@/db/session-plan';
 import { deleteSession, getReadingSessions } from '@/db/sessions';
+import { getRecentPace } from '@/db/stats';
+import { YEAR_DAYS } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatMinutes } from '@/lib/format';
+import { formatAverage, formatMinutes, formatNumber } from '@/lib/format';
 import { genreLabel } from '@/lib/genres';
 import { deleteConfirmation, statusChangeWarning } from '@/lib/reading-actions';
 import { Radius, Spacing, useColors } from '@/theme';
@@ -127,10 +132,10 @@ export default function BookScreen() {
         ) : null}
         {book.status === 'read' && !book.finishedOn ? (
           <>
-            <Text variant="caption" color="textSecondary">
+            <Description>
               Sem a data de término, o livro não entra na contagem de lidos do ano. Você pode
               informá-la em Editar.
-            </Text>
+            </Description>
             <Button
               label="Terminei hoje"
               variant="secondary"
@@ -140,6 +145,11 @@ export default function BookScreen() {
           </>
         ) : null}
       </Card>
+
+      {/* Audiobooks não registram página, então não há o que prever. */}
+      {book.status === 'want_to_read' && book.format !== 'audiobook' && book.totalPages ? (
+        <ExpectationCard totalPages={book.totalPages} />
+      ) : null}
 
       {book.sessionCount > 0 ? (
         <View style={styles.stats}>
@@ -165,7 +175,13 @@ export default function BookScreen() {
 
       {sessions.length > 0 ? <SessionHistory sessions={sessions} /> : null}
 
-      <NotesSection bookId={book.bookId} readingId={book.readingId} />
+      <NotesSection
+        bookId={book.bookId}
+        readingId={book.readingId}
+        unread={book.status === 'want_to_read'}
+      />
+
+      <Divider />
 
       {book.status === 'reading' ? (
         <Button
@@ -289,9 +305,57 @@ function SessionHistory({ sessions }: { sessions: ExistingSession[] }) {
   );
 }
 
-/** Anotações e citações do livro. Tocar numa delas abre para editar. */
-function NotesSection({ bookId, readingId }: { bookId: number; readingId: number }) {
+/**
+ * Quantos dias o livro levaria no ritmo do último ano. A média conta os dias sem
+ * leitura, como a previsão de "Lendo agora", para não prometer mais do que a
+ * pessoa costuma ler. Sem página lida no período, não aparece.
+ */
+function ExpectationCard({ totalPages }: { totalPages: number }) {
+  const pace = useDbQuery((db) => getRecentPace(db, YEAR_DAYS));
+  if (pace === null) return null;
+  const days = Math.ceil(totalPages / pace);
+
+  return (
+    <Card>
+      <Text variant="heading">Expectativa de leitura</Text>
+      <View style={styles.expectation}>
+        <View accessible style={styles.expectationItem}>
+          <StatValue value={`~${formatNumber(days)}`} icon="calendar-outline" />
+          <Text variant="caption" color="textSecondary">
+            {days === 1 ? 'dia para ler' : 'dias para ler'}
+          </Text>
+        </View>
+        <View accessible style={styles.expectationItem}>
+          <StatValue value={formatAverage(pace)} icon="book-outline" />
+          <Text variant="caption" color="textSecondary">
+            páginas por dia
+          </Text>
+        </View>
+      </View>
+      <Description>
+        Pela sua média do último ano, contando os dias sem leitura.
+      </Description>
+    </Card>
+  );
+}
+
+/**
+ * Anotações e citações do livro. Tocar numa delas abre para editar. Num livro
+ * ainda não lido (`unread`) só aparece se já houver alguma, por exemplo de uma
+ * leitura anterior.
+ */
+function NotesSection({
+  bookId,
+  readingId,
+  unread,
+}: {
+  bookId: number;
+  readingId: number;
+  unread: boolean;
+}) {
   const notes = useDbQuery((db) => getBookNotes(db, bookId));
+  if (unread && notes.length === 0) return null;
+
   const openNote = (noteId?: number) =>
     router.push({
       pathname: '/livro/[id]/anotacao',
@@ -402,6 +466,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
   value: { flexShrink: 1, textAlign: 'right' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
+  expectation: { flexDirection: 'row', gap: Spacing.md },
+  expectationItem: { flex: 1, gap: Spacing.xs },
   note: {
     flexDirection: 'row',
     alignItems: 'center',

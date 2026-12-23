@@ -83,7 +83,7 @@ export default function TodayScreen() {
             value={formatAverage(pace)}
             icon="book-outline"
             label="páginas por dia"
-            detail={`média dos últimos ${RECENT_DAYS} dias`}
+            description={`média dos últimos ${RECENT_DAYS} dias`}
           />
         )}
         {goal ? null : (

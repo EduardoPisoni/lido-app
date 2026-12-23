@@ -4,7 +4,17 @@ import { StyleSheet, View } from 'react-native';
 
 import { ColumnChart } from '@/components/column-chart';
 import { ReadingHeatmap } from '@/components/reading-heatmap';
-import { Button, Card, ChipGroup, ProgressBar, Screen, StatTile, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  ChipGroup,
+  Description,
+  Divider,
+  ProgressBar,
+  Screen,
+  StatTile,
+  Text,
+} from '@/components/ui';
 import { formatDateBr, toLocalDateString } from '@/db/dates';
 import {
   getActiveYears,
@@ -167,11 +177,11 @@ export default function StatsScreen() {
         />
       </View>
       {previous ? (
-        <Text variant="caption" color="textSecondary">
+        <Description>
           {year === currentYear
             ? `Comparado com ${previousYear} até ${formatDateBr(previousUntil)}, o mesmo trecho do ano.`
             : `Comparado com o ano de ${previousYear} inteiro.`}
-        </Text>
+        </Description>
       ) : null}
 
       {reviewYear !== null && hasReview ? (
@@ -233,9 +243,9 @@ export default function StatsScreen() {
         <>
           <ChipGroup options={METRICS} value={metric} onChange={setMetric} />
           {metric === 'minutes' ? (
-            <Text variant="caption" color="textSecondary">
+            <Description>
               Leituras registradas sem minutos não entram no tempo.
-            </Text>
+            </Description>
           ) : null}
 
           <Card>
@@ -288,12 +298,6 @@ export default function StatsScreen() {
       {abandon.overall.abandoned > 0 ? <AbandonCard {...abandon} /> : null}
     </Screen>
   );
-}
-
-/** Linha fina que separa partes da tela. */
-function Divider() {
-  const colors = useColors();
-  return <View style={[styles.divider, { backgroundColor: colors.border }]} />;
 }
 
 function GoalReached() {
@@ -351,9 +355,9 @@ function PaceCard({
           <Text variant="heading">{item.value}</Text>
         </View>
       ))}
-      <Text variant="caption" color="textSecondary">
+      <Description>
         Médias do ano. Os dias sem leitura não entram; audiobooks não contam nas páginas.
-      </Text>
+      </Description>
     </Card>
   );
 }
@@ -393,9 +397,9 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
           </View>
         </View>
       ))}
-      <Text variant="caption" color="textSecondary">
+      <Description>
         Um livro com mais de um gênero conta em cada um deles.
-      </Text>
+      </Description>
     </Card>
   );
 }
@@ -455,10 +459,10 @@ function GenrePaceCard({ genres }: { genres: GenrePace[] }) {
           </View>
         );
       })}
-      <Text variant="caption" color="textSecondary">
+      <Description>
         Contando todos os anos, dos gêneros com mais sessões. O tempo para terminar é o do livro do
         meio, do início ao fim, contando os dias sem leitura. Audiobooks não contam nas páginas.
-      </Text>
+      </Description>
     </Card>
   );
 }
@@ -516,11 +520,11 @@ function AbandonCard({ overall, genres }: AbandonStats) {
           ) : null}
         </View>
       ))}
-      <Text variant="caption" color="textSecondary">
+      <Description>
         {genres.length > 0
           ? 'Contando todos os anos. A porcentagem é sobre os livros terminados ou abandonados de cada gênero; um livro com mais de um gênero conta em cada um deles.'
           : 'Contando todos os anos. Os livros abandonados não têm gênero cadastrado.'}
-      </Text>
+      </Description>
     </Card>
   );
 }
@@ -549,17 +553,16 @@ function StreakCard() {
           </Text>
         </View>
       </View>
-      <Text variant="caption" color="textSecondary">
+      <Description>
         {longest.length === 1
           ? `A maior foi em ${formatDateBr(longest.end)}, contando todos os anos.`
           : `A maior foi de ${formatDateBr(longest.start)} a ${formatDateBr(longest.end)}, contando todos os anos.`}
-      </Text>
+      </Description>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  divider: { height: 1, marginVertical: Spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
   streaks: { flexDirection: 'row', gap: Spacing.md },
   streak: { flex: 1 },
