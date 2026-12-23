@@ -10,7 +10,7 @@ import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
-import { books, goals, readings, sessions, type BookFormat } from './schema';
+import { books, readings, sessions, type BookFormat } from './schema';
 import {
   RECENT_DAYS,
   daysBefore,
@@ -320,11 +320,6 @@ export function getCurrentReadings(db: Database, today = new Date()): CurrentRea
     .where(eq(readings.status, 'reading'))
     .orderBy(desc(lastSessionAt), desc(readings.createdAt))
     .all();
-}
-
-export function getGoal(db: Database, year: number) {
-  const [row] = db.select().from(goals).where(eq(goals.year, year)).limit(1).all();
-  return row ?? null;
 }
 
 /** Quantidade de leituras por status, para a Estante. */

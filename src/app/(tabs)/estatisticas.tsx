@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ColumnChart } from '@/components/column-chart';
+import { GoalProgressCard, NoGoalCard } from '@/components/goal-card';
 import { ReadingHeatmap } from '@/components/reading-heatmap';
 import {
   Button,
@@ -10,12 +11,12 @@ import {
   ChipGroup,
   Description,
   Divider,
-  ProgressBar,
   Screen,
   StatTile,
   Text,
 } from '@/components/ui';
 import { formatDateBr, toLocalDateString } from '@/db/dates';
+import { getGoalsInYear } from '@/db/goals';
 import {
   getActiveYears,
   getCurrentStreak,
@@ -26,7 +27,6 @@ import {
   getFinishedByMonth,
   getFinishedDays,
   getFinishedGenres,
-  getGoal,
   getReadingDays,
   getSummaryBetween,
   getYearSummary,
@@ -115,7 +115,7 @@ export default function StatsScreen() {
           detail: formatDelta(now - before, previousYear),
           trend: now > before ? ('up' as const) : now < before ? ('down' as const) : undefined,
         };
-  const goal = useDbQuery((db) => getGoal(db, year));
+  const goals = useDbQuery((db) => getGoalsInYear(db, year));
   const daily = useDbQuery((db) => getDailyReading(db, year));
   const finishedByMonth = useDbQuery((db) => getFinishedByMonth(db, year));
   const finishedDays = useDbQuery((db) => getFinishedDays(db, year));
@@ -195,36 +195,10 @@ export default function StatsScreen() {
 
       <Divider />
 
-      {goal ? (
-        <Card>
-          <Text variant="heading">Meta do ano</Text>
-          <ProgressBar goal value={summary.booksRead / goal.booksTarget} />
-          <Text color="textSecondary">
-            {`${formatNumber(summary.booksRead)} de ${formatBooks(goal.booksTarget)}`}
-          </Text>
-          {summary.booksRead >= goal.booksTarget ? <GoalReached /> : null}
-          {goal.pagesTarget ? (
-            <>
-              <ProgressBar goal value={summary.pagesRead / goal.pagesTarget} />
-              <Text color="textSecondary">
-                {`${formatNumber(summary.pagesRead)} de ${formatPages(goal.pagesTarget)}`}
-              </Text>
-              {summary.pagesRead >= goal.pagesTarget ? <GoalReached /> : null}
-            </>
-          ) : null}
-        </Card>
-      ) : year === currentYear ? (
-        <Card>
-          <Text variant="heading">Meta do ano</Text>
-          <Text color="textSecondary">{`Você ainda não definiu uma meta para ${year}.`}</Text>
-          <Button
-            label="Definir meta"
-            variant="secondary"
-            icon="flag-outline"
-            onPress={() => router.navigate('/ajustes')}
-          />
-        </Card>
-      ) : null}
+      {year === currentYear && !goals.some((goal) => goal.endsOn >= today) ? <NoGoalCard /> : null}
+      {goals.map((goal) => (
+        <GoalProgressCard key={goal.id} goal={goal} />
+      ))}
 
       {/* Conta todos os anos, mas fica aqui em cima pelo destaque. */}
       <StreakCard />
@@ -297,14 +271,6 @@ export default function StatsScreen() {
 
       {abandon.overall.abandoned > 0 ? <AbandonCard {...abandon} /> : null}
     </Screen>
-  );
-}
-
-function GoalReached() {
-  return (
-    <Text variant="caption" color="accentText">
-      Meta alcançada!
-    </Text>
   );
 }
 

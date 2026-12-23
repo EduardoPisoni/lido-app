@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover, coverProgress, grayscaleStyle } from '@/components/book-cover';
 import { BookGoalCard } from '@/components/book-goal-card';
 import { BookNotFound } from '@/components/book-not-found';
+import { RevealScrollView } from '@/components/reveal';
 import { Select } from '@/components/select';
 import { SynopsisCard } from '@/components/synopsis';
 import { StarRating } from '@/components/star-rating';
@@ -66,7 +67,7 @@ export default function BookScreen() {
   if (!book) return <BookNotFound />;
 
   return (
-    <ScrollView
+    <RevealScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}>
       <BookHero
         title={book.title}
@@ -220,7 +221,7 @@ export default function BookScreen() {
         icon="trash-outline"
         onPress={() => confirmDelete(book)}
       />
-    </ScrollView>
+    </RevealScrollView>
   );
 }
 

@@ -5,6 +5,7 @@ import { Button, Card, Screen, Text, TextField } from '@/components/ui';
 import { db } from '@/db/client';
 import { saveGoal } from '@/db/goals';
 import { onlyDigits } from '@/lib/format';
+import { yearPeriod } from '@/lib/goal-period';
 import { finishWelcome } from '@/lib/welcome';
 import { Spacing } from '@/theme';
 
@@ -23,7 +24,7 @@ export default function WelcomeScreen() {
       setError('A meta precisa ser de pelo menos 1 livro. Deixe em branco para pular.');
       return;
     }
-    if (booksTarget > 0) saveGoal(db, { year, booksTarget, pagesTarget: null });
+    if (booksTarget > 0) saveGoal(db, { ...yearPeriod(year), booksTarget, pagesTarget: null });
     finishWelcome(
       withBook ? { pathname: '/livro/buscar', params: { status: 'reading' } } : undefined,
     );
@@ -47,7 +48,7 @@ export default function WelcomeScreen() {
             setError(undefined);
           }}
           error={error}
-          hint="Você pode mudar a meta quando quiser, em Ajustes."
+          hint="Você pode mudar a meta e o período quando quiser, em Metas."
           keyboardType="number-pad"
           maxLength={4}
         />

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text, TextField } from '@/components/ui';
+import { Text, TextField, type IconName } from '@/components/ui';
 import { maskDateBr, parseDateBr, toLocalDateString } from '@/db/dates';
 import { Spacing } from '@/theme';
 
@@ -51,6 +51,7 @@ export function DateField({
   label: string;
   value: string;
   onChange: (value: string) => void;
+  icon?: IconName;
   error?: string;
   hint?: string;
 }) {

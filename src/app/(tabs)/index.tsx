@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TodayGoal } from '@/components/book-goal-card';
 import { BookCover, pageProgress } from '@/components/book-cover';
 import { FlickeringFlame } from '@/components/flickering-flame';
+import { ActiveGoalsCard, EndedGoalCard } from '@/components/goal-card';
 import { QuoteItem } from '@/components/quote-item';
 import {
   Button,
@@ -17,18 +18,18 @@ import {
   type IconName,
 } from '@/components/ui';
 import { toLocalDateString } from '@/db/dates';
+import { getActiveGoals, getJustEndedGoals } from '@/db/goals';
 import { getQuoteOfTheDay } from '@/db/notes';
 import {
   getCurrentReadings,
-  getGoal,
   getRecentPace,
   getStreakStatus,
   getYearSummary,
   type CurrentReading,
 } from '@/db/stats';
-import { RECENT_DAYS, bookGoalPlan, booksBehindGoal, forecastFinish } from '@/db/stats-math';
+import { RECENT_DAYS, bookGoalPlan, forecastFinish } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatAverage, formatBooks, formatNumber, formatPages } from '@/lib/format';
+import { formatAverage, formatNumber, formatPages } from '@/lib/format';
 import { Radius, Spacing, useColors } from '@/theme';
 
 export default function TodayScreen() {
@@ -37,7 +38,9 @@ export default function TodayScreen() {
   const { streak, readToday } = useDbQuery((db) => getStreakStatus(db));
   const summary = useDbQuery((db) => getYearSummary(db, year));
   const pace = useDbQuery((db) => getRecentPace(db));
-  const goal = useDbQuery((db) => getGoal(db, year));
+  const today = toLocalDateString(new Date());
+  const goals = useDbQuery((db) => getActiveGoals(db, today));
+  const endedGoals = useDbQuery((db) => getJustEndedGoals(db, today));
   const quote = useDbQuery((db) => getQuoteOfTheDay(db));
 
   // Começa no livro da sessão mais recente; a pessoa pode trocar na lista abaixo.
@@ -90,7 +93,7 @@ export default function TodayScreen() {
             description={`média dos últimos ${RECENT_DAYS} dias`}
           />
         )}
-        {goal ? null : (
+        {goals.length > 0 ? null : (
           <StatTile
             value={summary.booksRead}
             icon="library-outline"
@@ -99,7 +102,10 @@ export default function TodayScreen() {
         )}
       </View>
 
-      {goal ? <GoalCard year={year} booksRead={summary.booksRead} target={goal.booksTarget} /> : null}
+      {endedGoals.map((goal) => (
+        <EndedGoalCard key={goal.id} goal={goal} />
+      ))}
+      {goals.length > 0 ? <ActiveGoalsCard goals={goals} /> : null}
 
       {quote ? (
         <Card>
@@ -282,26 +288,6 @@ function StreakWarning({ streak }: { streak: number }) {
       <FlickeringFlame size={24} color={colors.accent} />
       <Text style={styles.warningText}>
         {`Leia hoje para manter sua sequência de ${streak === 1 ? '1 dia' : `${formatNumber(streak)} dias`}.`}
-      </Text>
-    </Card>
-  );
-}
-
-function GoalCard({ year, booksRead, target }: { year: number; booksRead: number; target: number }) {
-  const behind = booksBehindGoal(booksRead, target, toLocalDateString(new Date()));
-  const status =
-    booksRead >= target
-      ? 'Meta alcançada!'
-      : behind === 0
-        ? 'No ritmo para a meta.'
-        : `${formatBooks(behind)} abaixo do ritmo para a meta.`;
-  return (
-    <Card>
-      <Text variant="heading">{`Meta de ${year}`}</Text>
-      <ProgressBar goal value={booksRead / target} />
-      <Text color="textSecondary">{`${formatNumber(booksRead)} de ${formatBooks(target)}`}</Text>
-      <Text variant="caption" color={booksRead >= target ? 'accentText' : 'textSecondary'}>
-        {status}
       </Text>
     </Card>
   );
