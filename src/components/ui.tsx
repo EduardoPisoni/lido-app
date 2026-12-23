@@ -318,10 +318,30 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
   );
 }
 
+/** Número grande com o ícone ao lado, para dentro de um cartão. */
+export function StatValue({ value, icon }: { value: string | number; icon?: IconName }) {
+  const colors = useColors();
+  return (
+    <View style={styles.statValue}>
+      {icon ? <Ionicons name={icon} size={24} color={colors.primary} /> : null}
+      {/* Números compridos ("12h 35min") encolhem para caber ao lado do ícone. */}
+      <Text
+        variant="number"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        style={styles.statNumber}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 /**
- * Número grande com legenda, usado nos resumos de estatística. `icon` vai antes
- * da legenda e diz do que é o número (páginas, horas...). `detail` vai numa
- * linha abaixo; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
+ * Número grande com legenda, usado nos resumos de estatística. `icon` vai ao
+ * lado do número e diz do que ele é (páginas, horas...). `detail` vai numa
+ * linha abaixo da legenda; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
+ * `description` explica como o número é calculado. `wide` ocupa a linha inteira.
  */
 export function StatTile({
   value,
@@ -329,23 +349,24 @@ export function StatTile({
   icon,
   detail,
   trend,
+  description,
+  wide = false,
 }: {
   value: string | number;
   label: string;
   icon?: IconName;
   detail?: string;
   trend?: 'up' | 'down';
+  description?: string;
+  wide?: boolean;
 }) {
   const colors = useColors();
   return (
-    <Card style={styles.statTile}>
-      <Text variant="number">{value}</Text>
-      <View style={styles.statLabel}>
-        {icon ? <Ionicons name={icon} size={16} color={colors.primary} /> : null}
-        <Text variant="caption" color="textSecondary" style={styles.statLabelText}>
-          {label}
-        </Text>
-      </View>
+    <Card style={[styles.statTile, wide && styles.statTileWide]}>
+      <StatValue value={value} icon={icon} />
+      <Text variant="caption" color="textSecondary">
+        {label}
+      </Text>
       {detail ? (
         <Text
           variant="caption"
@@ -354,8 +375,24 @@ export function StatTile({
           {detail}
         </Text>
       ) : null}
+      {description ? <Description>{description}</Description> : null}
     </Card>
   );
+}
+
+/** Frase que explica o que um cartão mostra. Em itálico, para não se confundir com os dados. */
+export function Description({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="caption" color="textSecondary" style={styles.description}>
+      {children}
+    </Text>
+  );
+}
+
+/** Linha fina que separa partes da tela. */
+export function Divider() {
+  const colors = useColors();
+  return <View style={[styles.divider, { backgroundColor: colors.border }]} />;
 }
 
 /**
@@ -457,13 +494,23 @@ const styles = StyleSheet.create({
     flexBasis: '45%',
     gap: Spacing.xs,
   },
-  statLabel: {
+  statTileWide: {
+    flexBasis: '100%',
+  },
+  statValue: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: Spacing.sm,
   },
-  statLabelText: {
+  statNumber: {
     flexShrink: 1,
+  },
+  description: {
+    fontStyle: 'italic',
+  },
+  divider: {
+    height: 1,
+    marginVertical: Spacing.sm,
   },
   progressTrack: {
     height: 8,

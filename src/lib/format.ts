@@ -7,6 +7,11 @@ export function formatNumber(n: number): string {
   return numberFormat.format(n);
 }
 
+/** Média com uma casa decimal só abaixo de 10: 4.26 vira "4,3" e 23.4 vira "23". */
+export function formatAverage(n: number): string {
+  return formatNumber(n < 10 ? Math.round(n * 10) / 10 : Math.round(n));
+}
+
 /** 95 vira "1h 35min". */
 export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
