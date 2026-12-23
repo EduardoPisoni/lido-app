@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ColumnChart } from '@/components/column-chart';
 import { GoalProgressCard, NoGoalCard } from '@/components/goal-card';
 import { ReadingHeatmap } from '@/components/reading-heatmap';
+import { AnimatedFill } from '@/components/reveal';
 import {
   Button,
   Card,
@@ -350,15 +351,10 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
             </Text>
           </View>
           <View style={[styles.genreTrack, { backgroundColor: colors.border }]}>
-            <View
-              style={[
-                styles.genreBar,
-                {
-                  width: `${(count / max) * 100}%`,
-                  // O mais lido fica em amarelo, como o maior valor nos gráficos.
-                  backgroundColor: count === max ? colors.accent : colors.primary,
-                },
-              ]}
+            <AnimatedFill
+              pct={(count / max) * 100}
+              // O mais lido fica em amarelo, como o maior valor nos gráficos.
+              color={count === max ? colors.accent : colors.primary}
             />
           </View>
         </View>
@@ -472,12 +468,7 @@ function AbandonCard({ overall, genres }: AbandonStats) {
             </Text>
           </View>
           <View style={[styles.genreTrack, { backgroundColor: colors.border }]}>
-            <View
-              style={[
-                styles.genreBar,
-                { width: `${g.rate * 100}%`, backgroundColor: colors.status.abandoned },
-              ]}
-            />
+            <AnimatedFill pct={g.rate * 100} color={colors.status.abandoned} />
           </View>
           {g.stopShare !== null ? (
             <Text variant="caption" color="textSecondary">
@@ -540,5 +531,4 @@ const styles = StyleSheet.create({
   genreHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
   genreName: { flex: 1 },
   genreTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  genreBar: { height: '100%', borderRadius: 4 },
 });

@@ -18,19 +18,10 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-  useAnimatedReaction,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { RevealScrollView, useRevealed } from '@/components/reveal';
+import { AnimatedFill, RevealScrollView } from '@/components/reveal';
 import {
   Radius,
   Spacing,
@@ -421,55 +412,30 @@ export function Divider() {
 }
 
 /**
- * Barra de progresso simples (0 a 1). Com `goal`, é a barra de uma meta: ao
- * chegar a 100% fica amarela (cor de destaque, a das conquistas) e enche do
- * zero na primeira vez que aparece na tela.
+ * Barra de progresso simples (0 a 1), que enche do zero na primeira vez que
+ * aparece na tela. Com `goal`, é a barra de uma meta: ao chegar a 100% fica
+ * amarela (cor de destaque, a das conquistas). Com `still`, não anima: é para
+ * listas longas, em que os itens são recriados ao rolar e animariam de novo.
  */
-export function ProgressBar({ value, goal = false }: { value: number; goal?: boolean }) {
+export function ProgressBar({
+  value,
+  goal = false,
+  still = false,
+}: {
+  value: number;
+  goal?: boolean;
+  still?: boolean;
+}) {
   const colors = useColors();
   const pct = Math.max(0, Math.min(1, value)) * 100;
+  const fill = goal && value >= 1 ? colors.accent : colors.primary;
   return (
     <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
-      {goal ? (
-        <GoalFill pct={pct} color={value >= 1 ? colors.accent : colors.primary} />
+      {still ? (
+        <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: fill }]} />
       ) : (
-        <View
-          style={[styles.progressFill, { width: `${pct}%`, backgroundColor: colors.primary }]}
-        />
+        <AnimatedFill pct={pct} color={fill} />
       )}
-    </View>
-  );
-}
-
-const FILL_MS = 900;
-
-/**
- * Preenchimento que enche na primeira vez que a barra aparece na tela e, depois,
- * vai do valor antigo ao novo. Com "reduzir movimento" ligado no celular, não anima.
- */
-function GoalFill({ pct, color }: { pct: number; color: string }) {
-  const { ref, revealed, focused, onLayout } = useRevealed();
-  const filled = useSharedValue(0);
-
-  useAnimatedReaction(
-    // Com outra tela por cima, espera: a mudança de valor é vista na volta.
-    () => (revealed.value && focused ? pct : null),
-    (target) => {
-      if (target === null) return;
-      filled.value = withTiming(target, { duration: FILL_MS, easing: Easing.out(Easing.cubic) });
-    },
-    [pct, focused],
-  );
-
-  // Desliza a barra cheia para dentro do trilho em vez de mudar a largura, que
-  // refaria o layout a cada quadro.
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: `${filled.value - 100}%` }],
-  }));
-
-  return (
-    <View ref={ref} collapsable={false} onLayout={onLayout} style={styles.progressGoal}>
-      <Animated.View style={[styles.progressFill, { backgroundColor: color }, style]} />
     </View>
   );
 }
@@ -592,9 +558,6 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: Radius.pill,
     overflow: 'hidden',
-  },
-  progressGoal: {
-    height: '100%',
   },
   progressFill: {
     height: '100%',

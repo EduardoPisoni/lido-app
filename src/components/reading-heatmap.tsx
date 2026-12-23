@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,7 +7,9 @@ import {
   type GestureResponderEvent,
   type ScrollViewInstance,
 } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
+import { staggered, useEntrance } from '@/components/reveal';
 import { Text } from '@/components/ui';
 import { formatDateBr } from '@/db/dates';
 import type { FinishedDay } from '@/db/stats';
@@ -23,6 +25,8 @@ import { Spacing, useColors } from '@/theme';
 
 const CELL = 14;
 const STEP = CELL + 3;
+/** Quantas semanas cabem na tela, mais ou menos: só elas entram uma depois da outra. */
+const VISIBLE_WEEKS = 18;
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const WEEKDAY_LABELS = ['', 'Seg', '', 'Qua', '', 'Sex', ''];
 
@@ -36,11 +40,16 @@ type HeatmapProps = {
   finished: FinishedDay[];
 };
 
-/** Mapa de calor do ano: uma coluna por semana, uma célula por dia. */
+/**
+ * Mapa de calor do ano: uma coluna por semana, uma célula por dia. As semanas
+ * surgem em sequência na primeira vez que o mapa aparece na tela.
+ */
 export function ReadingHeatmap({ year, lastDay, daily, metric, finished }: HeatmapProps) {
   const colors = useColors();
   const scroll = useRef<ScrollViewInstance>(null);
   const [selected, setSelected] = useState<{ week: number; weekday: number } | null>(null);
+
+  const { ref, onLayout, clock } = useEntrance();
 
   const weeks = heatmapWeeks(year, lastDay);
   const byDay = new Map(daily.map((d) => [d.day, d]));
@@ -66,7 +75,7 @@ export function ReadingHeatmap({ year, lastDay, daily, metric, finished }: Heatm
 
   return (
     <View style={styles.container}>
-      <View style={styles.body}>
+      <View ref={ref} collapsable={false} onLayout={onLayout} style={styles.body}>
         <View style={styles.weekdays}>
           {WEEKDAY_LABELS.map((label, i) => (
             <View key={i} style={styles.weekday}>
@@ -101,6 +110,9 @@ export function ReadingHeatmap({ year, lastDay, daily, metric, finished }: Heatm
                 byDay={byDay}
                 metric={metric}
                 finishedDays={finishedByDay}
+                clock={clock}
+                // As primeiras semanas à vista: no ano atual, o mapa abre no fim.
+                firstVisible={yearInProgress ? Math.max(0, weeks.length - VISIBLE_WEEKS) : 0}
               />
               {selected ? (
                 <View
@@ -162,18 +174,25 @@ function HeatmapCells({
   byDay,
   metric,
   finishedDays,
+  clock,
+  firstVisible,
 }: {
   weeks: (string | null)[][];
   byDay: Map<string, DailyReading>;
   metric: Metric;
   /** Dias em que um livro foi terminado, pintados com a cor de destaque */
   finishedDays: Map<string, string[]>;
+  clock: SharedValue<number>;
+  firstVisible: number;
 }) {
   const colors = useColors();
   return (
     <View pointerEvents="none" style={styles.weeks}>
       {weeks.map((week, i) => (
-        <View key={i} style={styles.week}>
+        <Week
+          key={i}
+          clock={clock}
+          order={Math.max(0, Math.min(1, (i - firstVisible) / (VISIBLE_WEEKS - 1)))}>
           {week.map((day, j) => (
             <View
               key={j}
@@ -190,10 +209,23 @@ function HeatmapCells({
               ]}
             />
           ))}
-        </View>
+        </Week>
       ))}
     </View>
   );
+}
+
+function Week({
+  clock,
+  order,
+  children,
+}: {
+  clock: SharedValue<number>;
+  order: number;
+  children: ReactNode;
+}) {
+  const style = useAnimatedStyle(() => ({ opacity: staggered(clock.value, order) }));
+  return <Animated.View style={[styles.week, style]}>{children}</Animated.View>;
 }
 
 function HeatmapLegend({ metric }: { metric: Metric }) {

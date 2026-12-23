@@ -274,7 +274,7 @@ function BookCard({ item, onLongPress }: { item: ShelfItem; onLongPress: () => v
             <Text color="textSecondary">{item.authors.join(', ')}</Text>
           ) : null}
           <StatusBadge status={item.status} />
-          {showProgress ? <ProgressBar value={item.currentPage / item.totalPages!} /> : null}
+          {showProgress ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
           <Text variant="caption" color="textSecondary">
             {bookDetails(item)}
           </Text>
@@ -307,7 +307,7 @@ function GridBook({
         <BookCover url={item.coverUrl} width={width} progress={coverProgress(item)} />
         <StatusBadge status={item.status} variant="corner" />
       </View>
-      {showProgress ? <ProgressBar value={item.currentPage / item.totalPages!} /> : null}
+      {showProgress ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
       <Text variant="caption" numberOfLines={2} style={styles.gridTitle}>
         {item.title}
       </Text>

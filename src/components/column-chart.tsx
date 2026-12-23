@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
+import { staggered, useEntrance } from '@/components/reveal';
 import { Text } from '@/components/ui';
 import { Radius, Spacing, useColors } from '@/theme';
 
@@ -28,7 +30,8 @@ export type Column = {
  * chegaram, não contam); as duas sempre com o número em cima. Começa
  * selecionada a coluna `initialSelected` (ex.: o mês atual) ou, sem ela, a
  * maior. Tocar em outra coluna a seleciona: ela fica num verde mais claro e
- * também mostra o número.
+ * também mostra o número. As colunas sobem, da esquerda para a direita, na
+ * primeira vez que o gráfico aparece na tela.
  */
 export function ColumnChart({
   columns,
@@ -40,6 +43,7 @@ export function ColumnChart({
   const colors = useColors();
   const [selected, setSelected] = useState<number | null>(null);
   const [width, setWidth] = useState(0);
+  const { ref, onLayout, clock } = useEntrance();
   const max = Math.max(...columns.map((c) => c.value));
   // No empate, o número fica só na primeira das maiores.
   const maxIndex = max > 0 ? columns.findIndex((c) => c.value === max) : -1;
@@ -63,7 +67,14 @@ export function ColumnChart({
 
   return (
     <View style={styles.container}>
-      <View style={styles.columns} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <View
+        ref={ref}
+        collapsable={false}
+        style={styles.columns}
+        onLayout={(e) => {
+          setWidth(e.nativeEvent.layout.width);
+          onLayout();
+        }}>
         {columns.map((column, i) => (
           <Pressable
             key={i}
@@ -73,22 +84,13 @@ export function ColumnChart({
             onPress={() => setSelected(i)}
             style={styles.column}>
             <View style={[styles.plot, { borderBottomColor: colors.border }]}>
-              {raised.has(i) ? (
-                <Text
-                  variant="caption"
-                  numberOfLines={1}
-                  style={[styles.value, { marginBottom: raised.get(i)! * VALUE_LINE }]}>
-                  {column.shortValue}
-                </Text>
-              ) : null}
-              <View
-                style={[
-                  styles.bar,
-                  {
-                    height: barHeight(column.value),
-                    backgroundColor: barColor(column.value, i === active),
-                  },
-                ]}
+              <Bar
+                clock={clock}
+                order={i / Math.max(1, columns.length - 1)}
+                height={barHeight(column.value)}
+                color={barColor(column.value, i === active)}
+                label={raised.has(i) ? column.shortValue : null}
+                raise={raised.get(i) ?? 0}
               />
             </View>
             <Text
@@ -105,6 +107,45 @@ export function ColumnChart({
         {columns[active].description}
       </Text>
     </View>
+  );
+}
+
+/** Uma coluna, que sobe da base, com o número surgindo junto. */
+function Bar({
+  clock,
+  order,
+  height,
+  color,
+  label,
+  raise,
+}: {
+  clock: SharedValue<number>;
+  order: number;
+  height: number;
+  color: string;
+  label: string | null;
+  raise: number;
+}) {
+  // A coluna inteira desliza para dentro de um recorte do tamanho dela: não refaz
+  // o layout a cada quadro nem deforma os cantos.
+  const barStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - staggered(clock.value, order)) * height }],
+  }));
+  const labelStyle = useAnimatedStyle(() => ({ opacity: staggered(clock.value, order) }));
+
+  return (
+    <>
+      {label !== null ? (
+        <Animated.View style={[{ marginBottom: raise * VALUE_LINE }, labelStyle]}>
+          <Text variant="caption" numberOfLines={1} style={styles.value}>
+            {label}
+          </Text>
+        </Animated.View>
+      ) : null}
+      <View style={[styles.barClip, { height }]}>
+        <Animated.View style={[styles.bar, { height, backgroundColor: color }, barStyle]} />
+      </View>
+    </>
   );
 }
 
@@ -146,9 +187,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     borderBottomWidth: 1,
   },
-  bar: {
+  barClip: {
     width: '70%',
     maxWidth: 24,
+    overflow: 'hidden',
+  },
+  bar: {
     borderTopLeftRadius: Radius.sm / 2,
     borderTopRightRadius: Radius.sm / 2,
   },
