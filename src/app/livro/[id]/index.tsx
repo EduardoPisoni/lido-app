@@ -9,6 +9,7 @@ import { BookCover, coverProgress, grayscaleStyle } from '@/components/book-cove
 import { BookGoalCard } from '@/components/book-goal-card';
 import { BookNotFound } from '@/components/book-not-found';
 import { Select } from '@/components/select';
+import { SynopsisCard } from '@/components/synopsis';
 import { StarRating } from '@/components/star-rating';
 import { useStatusOptions } from '@/components/status-badge';
 import {
@@ -146,6 +147,8 @@ export default function BookScreen() {
           </>
         ) : null}
       </Card>
+
+      <SynopsisCard key={book.bookId} book={book} />
 
       {/* Audiobooks não registram página, então não há o que prever. */}
       {book.status === 'want_to_read' && book.format !== 'audiobook' && book.totalPages ? (

@@ -7,7 +7,7 @@ import type { CatalogBook } from '@/lib/book-search';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
-import { books, readings, sessions, type BookFormat, type ReadingStatus } from './schema';
+import { books, readings, sessions, type BookFormat, type BookSource, type ReadingStatus } from './schema';
 
 export type ShelfItem = {
   readingId: number;
@@ -83,6 +83,7 @@ export function createBook(db: Database, input: BookInput, origin: BookOrigin) {
         isbn: origin.isbn,
         coverUrl: catalog?.coverUrl,
         genres: catalog?.genres,
+        synopsis: catalog?.synopsis,
       })
       .returning({ id: books.id })
       .all();
@@ -144,6 +145,10 @@ export type ReadingDetails = BookInput & {
   pagesRead: number;
   minutesRead: number;
   isbn: string | null;
+  source: BookSource;
+  externalId: string | null;
+  /** Nula: ainda não foi procurada. Vazia: foi procurada e não existe. */
+  synopsis: string | null;
   genres: string[];
   /** Leituras deste livro, contando releituras */
   readingCount: number;
@@ -168,6 +173,9 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
       goalPagesPerDay: readings.goalPagesPerDay,
       goalDays: readings.goalDays,
       isbn: books.isbn,
+      source: books.source,
+      externalId: books.externalId,
+      synopsis: books.synopsis,
       genres: books.genres,
       coverUrl: books.coverUrl,
     })
@@ -226,6 +234,14 @@ export function updateBook(
       .where(eq(readings.id, readingId))
       .run();
   });
+}
+
+/** Guarda a sinopse encontrada; `null` marca que foi procurada e não existe. */
+export function saveSynopsis(db: Database, bookId: number, synopsis: string | null) {
+  db.update(books)
+    .set({ synopsis: synopsis ?? '' })
+    .where(eq(books.id, bookId))
+    .run();
 }
 
 export type ReadingDates = Pick<BookInput, 'status' | 'startedOn' | 'finishedOn'>;

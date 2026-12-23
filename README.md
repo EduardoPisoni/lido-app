@@ -2,7 +2,7 @@
 
 App de controle de leitura focado em estatísticas: você registra cada sessão de leitura em poucos segundos e o Lido mostra quantos livros leu no ano, em que dias mais lê, sua sequência de dias lendo e mais.
 
-Feito com React Native + Expo (TypeScript), Expo Router e SQLite local (sem servidor). Os dados ficam só no celular; a internet é usada apenas para buscar livros e capas.
+Feito com React Native + Expo (TypeScript), Expo Router e SQLite local (sem servidor). Os dados ficam só no celular; a internet é usada apenas para buscar livros, capas e sinopses.
 
 ## Como rodar o app no seu celular (Expo Go)
 
@@ -163,7 +163,7 @@ drizzle/               Migrações do banco (geradas automaticamente)
 
 | Tabela     | O que guarda                                                                                         |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `books`    | O catálogo: título, autores, ISBN, total de páginas, capa, gêneros, formato e origem dos dados        |
+| `books`    | O catálogo: título, autores, ISBN, total de páginas, capa, gêneros, sinopse, formato e origem dos dados |
 | `readings` | Cada passagem por um livro: status (quero ler, lendo, lido, abandonado), datas de início e fim, nota |
 | `sessions` | Cada vez que você leu: horário, fuso, página inicial e final, minutos (opcional) e local             |
 | `goals`    | Meta de livros (e de páginas, opcional) de cada ano                                                  |
