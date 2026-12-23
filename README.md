@@ -133,6 +133,7 @@ src/
     boas-vindas.tsx    Primeira abertura: meta do ano e livro atual
     registrar.tsx      Modal "Registrar leitura"
     livro/buscar.tsx   Modal "Adicionar livro" (busca na internet)
+    livro/edicoes.tsx  Modal "Edições" (todas as edições de um resultado da busca)
     livro/novo.tsx     Modal "Dados do livro" (cadastro, preenchido pela busca ou manual)
     livro/[id]/        Detalhes do livro (index) e modal "Editar livro" (editar)
     (tabs)/            As quatro abas: Hoje, Estante, Estatísticas e Ajustes
