@@ -3,7 +3,6 @@ import { useRef, useState, type ComponentRef } from 'react';
 import {
   Alert,
   PixelRatio,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -11,6 +10,8 @@ import {
 import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoalProgressCard } from '@/components/goal-card';
+import { RevealScrollView } from '@/components/reveal';
 import { Button, Text } from '@/components/ui';
 import { REVIEW_ASPECT, YearReviewCard } from '@/components/year-review-card';
 import { useDbQuery } from '@/db/use-db-query';
@@ -62,7 +63,7 @@ export default function YearReviewScreen() {
   }
 
   return (
-    <ScrollView
+    <RevealScrollView
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}>
       <YearReviewCard ref={cardRef} review={review} width={width} />
       <Button
@@ -76,11 +77,22 @@ export default function YearReviewScreen() {
         A imagem sai em 1080 × 1920, o tamanho dos stories. Capas que ainda não carregaram ficam
         de fora; espere elas aparecerem antes de compartilhar.
       </Text>
-    </ScrollView>
+      {review.goals.length > 0 ? (
+        <View style={[styles.goals, { width }]}>
+          <Text variant="heading" accessibilityRole="header">
+            {`Suas metas em ${year}`}
+          </Text>
+          {review.goals.map((goal) => (
+            <GoalProgressCard key={goal.id} goal={goal} />
+          ))}
+        </View>
+      ) : null}
+    </RevealScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, gap: Spacing.md, alignItems: 'center' },
+  goals: { gap: Spacing.md },
   empty: { flex: 1, justifyContent: 'center' },
 });

@@ -1,12 +1,14 @@
 /**
  * Resumo do ano para compartilhar como imagem. Junta números que as
- * Estatísticas já calculam, mais o livro favorito e as capas do ano.
+ * Estatísticas já calculam, mais o livro favorito, as capas e as metas do ano.
  */
 import { and, desc, eq, isNotNull, sql } from 'drizzle-orm';
 
 import { genreLabel } from '@/lib/genres';
 
 import type { Database } from './client';
+import { toLocalDateString } from './dates';
+import { getGoalsInYear, type GoalProgress } from './goals';
 import { books, readings } from './schema';
 import { getDailyReading, getFinishedGenres, getYearSummary } from './stats';
 import { longestStreak, sumByMonth, topGenres, type Metric } from './stats-math';
@@ -26,11 +28,20 @@ export type YearReview = {
   favorite: { title: string; authors: string[]; rating: number } | null;
   /** Capas dos livros terminados no ano, do último para o primeiro */
   covers: string[];
+  /**
+   * Metas que terminam no ano e já começaram. Uma que vira o ano entra só no resumo
+   * do ano em que termina, quando o resultado é conhecido.
+   */
+  goals: GoalProgress[];
 };
 
 const MAX_COVERS = 6;
 
-export function getYearReview(db: Database, year: number): YearReview {
+export function getYearReview(
+  db: Database,
+  year: number,
+  today = toLocalDateString(new Date()),
+): YearReview {
   const summary = getYearSummary(db, year);
   const daily = getDailyReading(db, year);
 
@@ -74,5 +85,8 @@ export function getYearReview(db: Database, year: number): YearReview {
     topGenre: topGenres(getFinishedGenres(db, year), genreLabel, 1)[0]?.genre ?? null,
     favorite: favorite ?? null,
     covers,
+    goals: getGoalsInYear(db, year).filter(
+      (goal) => goal.endsOn <= `${year}-12-31` && goal.startsOn <= today,
+    ),
   };
 }
