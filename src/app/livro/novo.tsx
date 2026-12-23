@@ -4,7 +4,7 @@ import { BookForm } from '@/components/book-form';
 import { createBook } from '@/db/books';
 import { db } from '@/db/client';
 import { READING_STATUSES } from '@/db/schema';
-import type { CatalogBook } from '@/lib/book-search';
+import { parseCatalogBook } from '@/lib/catalog-actions';
 
 /**
  * Cadastro de livro. `livro` é o resultado escolhido na busca, em JSON. No
@@ -31,14 +31,4 @@ export default function NewBookScreen() {
       }}
     />
   );
-}
-
-function parseCatalogBook(json: string | undefined): CatalogBook | undefined {
-  if (!json) return undefined;
-  try {
-    return JSON.parse(json) as CatalogBook;
-  } catch {
-    // Link inválido: abre o cadastro em branco.
-    return undefined;
-  }
 }

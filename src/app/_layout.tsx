@@ -56,6 +56,10 @@ function AppStack() {
           options={{ presentation: 'modal', title: 'Adicionar livro' }}
         />
         <Stack.Screen
+          name="livro/edicoes"
+          options={{ presentation: 'modal', title: 'Edições' }}
+        />
+        <Stack.Screen
           name="livro/novo"
           options={{ presentation: 'modal', title: 'Dados do livro' }}
         />

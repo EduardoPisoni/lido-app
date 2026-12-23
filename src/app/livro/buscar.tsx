@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BookCover } from '@/components/book-cover';
+import { CatalogBookCard } from '@/components/catalog-book-card';
 import { SynopsisText } from '@/components/synopsis';
-import { Button, Card, Text, TextField } from '@/components/ui';
+import { Button, Text, TextField } from '@/components/ui';
 import { findShelved, getShelvedBooks } from '@/db/books';
 import { useDbQuery } from '@/db/use-db-query';
 import {
@@ -14,6 +14,8 @@ import {
   type CatalogBook,
   type SearchResult,
 } from '@/lib/book-search';
+import { openCatalogBook } from '@/lib/catalog-actions';
+import { formatNumber } from '@/lib/format';
 import { Spacing, useColors } from '@/theme';
 
 type SearchState =
@@ -50,16 +52,8 @@ export default function SearchBookScreen() {
     }
   };
 
-  const openResult = (book: CatalogBook) => {
-    const onShelf = findShelved(shelved, book);
-    if (onShelf) {
-      // Já cadastrado: abre o livro em vez de criar outro igual.
-      router.dismissTo('/estante');
-      router.push({ pathname: '/livro/[id]', params: { id: onShelf.readingId } });
-      return;
-    }
-    router.push({ pathname: '/livro/novo', params: { status, livro: JSON.stringify(book) } });
-  };
+  const openEditions = (book: CatalogBook) =>
+    router.push({ pathname: '/livro/edicoes', params: { status, livro: JSON.stringify(book) } });
 
   const openManualForm = () => {
     const isbn = parseIsbn(query);
@@ -77,11 +71,25 @@ export default function SearchBookScreen() {
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
       renderItem={({ item }) => (
-        <ResultCard
+        <CatalogBookCard
           book={item}
           shelved={findShelved(shelved, item) !== undefined}
-          onPress={() => openResult(item)}
-        />
+          onPress={() => openCatalogBook(item, shelved, status)}>
+          {item.synopsis ? <SynopsisText text={item.synopsis} lines={3} variant="caption" /> : null}
+          {/* Sem a contagem (Google Books), só dá para saber abrindo. */}
+          {item.editionCount === null || item.editionCount > 1 ? (
+            <Button
+              label={
+                item.editionCount === null
+                  ? 'Ver outras edições'
+                  : `Ver as ${formatNumber(item.editionCount)} edições`
+              }
+              variant="secondary"
+              icon="library-outline"
+              onPress={() => openEditions(item)}
+            />
+          ) : null}
+        </CatalogBookCard>
       )}
       ListHeaderComponent={
         <View style={styles.header}>
@@ -121,54 +129,7 @@ export default function SearchBookScreen() {
   );
 }
 
-function ResultCard({
-  book,
-  shelved,
-  onPress,
-}: {
-  book: CatalogBook;
-  shelved: boolean;
-  onPress: () => void;
-}) {
-  const details = [
-    book.publisher,
-    book.year,
-    book.totalPages ? `${book.totalPages} páginas` : null,
-  ].filter(Boolean);
-  return (
-    <Card>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => [styles.result, pressed && { opacity: 0.8 }]}>
-        <BookCover url={book.coverUrl} />
-        <View style={styles.resultText}>
-          <Text variant="bodyStrong">{book.title}</Text>
-          {book.subtitle ? <Text variant="caption">{book.subtitle}</Text> : null}
-          {book.authors.length > 0 ? (
-            <Text color="textSecondary">{book.authors.join(', ')}</Text>
-          ) : null}
-          {details.length > 0 ? (
-            <Text variant="caption" color="textSecondary">
-              {details.join(' · ')}
-            </Text>
-          ) : null}
-          {shelved ? (
-            <Text variant="caption" color="accentText">
-              Já está na sua estante
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-      {/* Fora do botão, para "Ver mais" ser tocável também com o leitor de tela. */}
-      {book.synopsis ? <SynopsisText text={book.synopsis} lines={3} variant="caption" /> : null}
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, gap: Spacing.md },
   header: { gap: Spacing.md },
-  result: { flexDirection: 'row', gap: Spacing.md },
-  resultText: { flex: 1, gap: Spacing.xs },
 });
