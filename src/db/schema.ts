@@ -47,6 +47,8 @@ export const books = sqliteTable('books', {
   /** De onde vieram os dados: busca no Google Books, Open Library ou cadastro manual */
   source: text('source', { enum: BOOK_SOURCES }).notNull().default('manual'),
   externalId: text('external_id'),
+  /** Sinopse. Nula: ainda não foi procurada. Vazia: foi procurada e não existe. */
+  synopsis: text('synopsis'),
   createdAt: createdAt(),
 });
 

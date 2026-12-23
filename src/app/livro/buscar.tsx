@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
+import { SynopsisText } from '@/components/synopsis';
 import { Button, Card, Text, TextField } from '@/components/ui';
 import { findShelved, getShelvedBooks } from '@/db/books';
 import { useDbQuery } from '@/db/use-db-query';
@@ -135,11 +136,11 @@ function ResultCard({
     book.totalPages ? `${book.totalPages} páginas` : null,
   ].filter(Boolean);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => pressed && { opacity: 0.8 }}>
-      <Card style={styles.result}>
+    <Card>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [styles.result, pressed && { opacity: 0.8 }]}>
         <BookCover url={book.coverUrl} />
         <View style={styles.resultText}>
           <Text variant="bodyStrong">{book.title}</Text>
@@ -158,8 +159,10 @@ function ResultCard({
             </Text>
           ) : null}
         </View>
-      </Card>
-    </Pressable>
+      </Pressable>
+      {/* Fora do botão, para "Ver mais" ser tocável também com o leitor de tela. */}
+      {book.synopsis ? <SynopsisText text={book.synopsis} lines={3} variant="caption" /> : null}
+    </Card>
   );
 }
 

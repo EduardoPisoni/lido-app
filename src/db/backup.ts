@@ -57,6 +57,7 @@ const TABLES = {
       defaultFormat: oneOf(BOOK_FORMATS),
       source: oneOf(BOOK_SOURCES),
       externalId: textOrNull,
+      synopsis: textOrNull,
       createdAt: text,
     },
   },
