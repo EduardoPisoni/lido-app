@@ -113,6 +113,75 @@ export function recentPagesPerDay(
   return pagesRead / days;
 }
 
+export type BookGoal = { pagesPerDay: number | null; days: number | null };
+
+export type BookGoalPlan = {
+  /** Páginas por dia: as da meta ou, só com prazo, as necessárias para cumpri-lo */
+  pagesPerDay: number | null;
+  /** Dias: os da meta ou, só com páginas por dia, os que faltam para terminar */
+  days: number | null;
+  /** Páginas para ler hoje. `null` antes de começar ou sem como calcular. */
+  todayTarget: number | null;
+  /** Páginas por dia que o prazo exige a partir de hoje. `null` sem prazo ou com ele vencido. */
+  requiredPerDay: number | null;
+  /** Prazo em andamento. `null` sem meta de dias ou antes de começar. */
+  deadline: { day: string; dayNumber: number; late: boolean } | null;
+};
+
+/**
+ * Situação da meta de um livro. O prazo conta do dia em que a leitura começou,
+ * que é o dia 1; `startDay` nulo quer dizer que ela ainda não começou.
+ *
+ * O que falta é medido no começo do dia, sem as páginas de hoje: assim a meta de
+ * hoje não diminui à medida que a pessoa lê.
+ */
+export function bookGoalPlan(
+  goal: BookGoal,
+  reading: {
+    totalPages: number | null;
+    currentPage: number;
+    pagesToday: number;
+    startDay: string | null;
+  },
+  today: string,
+): BookGoalPlan {
+  const { totalPages, startDay } = reading;
+  const started = startDay !== null;
+  const remaining =
+    totalPages === null
+      ? null
+      : started
+        ? Math.max(0, totalPages - Math.max(0, reading.currentPage - reading.pagesToday))
+        : totalPages;
+
+  const dayNumber = started ? Math.max(1, daysInclusive(startDay, today)) : 1;
+  const daysLeft = goal.days === null ? null : goal.days - dayNumber + 1;
+  const requiredPerDay =
+    remaining === null || daysLeft === null || daysLeft < 1
+      ? null
+      : Math.ceil(remaining / daysLeft);
+
+  const pagesPerDay = goal.pagesPerDay ?? requiredPerDay;
+  const days =
+    goal.days ??
+    (remaining === null || goal.pagesPerDay === null
+      ? null
+      : Math.ceil(remaining / goal.pagesPerDay));
+  const todayTarget =
+    !started || pagesPerDay === null ? null : Math.min(pagesPerDay, remaining ?? pagesPerDay);
+
+  return {
+    pagesPerDay,
+    days,
+    todayTarget: todayTarget === 0 ? null : todayTarget,
+    requiredPerDay,
+    deadline:
+      started && goal.days !== null && daysLeft !== null
+        ? { day: daysBefore(startDay, 1 - goal.days), dayNumber, late: daysLeft < 1 }
+        : null,
+  };
+}
+
 export type FinishForecast = {
   remainingPages: number;
   /** Dias até terminar no ritmo desta leitura; `null` sem leitura registrada para medir. */
