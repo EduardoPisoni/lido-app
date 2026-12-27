@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import { FormScreen } from '@/components/form';
 import { BackupCard, ExportCard, ImportCard, ReminderCard } from '@/components/settings-cards';
@@ -6,6 +6,10 @@ import { Accordion, Button, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import { clearAllData, seedSampleData } from '@/db/seed';
 import { resetWelcome } from '@/lib/welcome';
+
+/** Endereço também informado no Play Console. */
+const PRIVACY_POLICY_URL =
+  'https://github.com/EduardoPisoni/lido-app/blob/main/docs/privacidade.md';
 
 export default function SettingsScreen() {
   const confirmClear = () =>
@@ -30,6 +34,12 @@ export default function SettingsScreen() {
       ],
     );
 
+  const openPrivacyPolicy = () => {
+    Linking.openURL(PRIVACY_POLICY_URL).catch(() =>
+      Alert.alert('Não foi possível abrir a página', PRIVACY_POLICY_URL),
+    );
+  };
+
   return (
     <FormScreen>
       <ReminderCard />
@@ -42,6 +52,7 @@ export default function SettingsScreen() {
           dados de exemplo servem para testar as estatísticas antes de você ter seu próprio
           histórico.
         </Text>
+        <Button label="Política de privacidade" variant="secondary" onPress={openPrivacyPolicy} />
         <Button label="Carregar dados de exemplo" variant="secondary" onPress={confirmSample} />
         <Button
           label="Apagar todos os dados"
