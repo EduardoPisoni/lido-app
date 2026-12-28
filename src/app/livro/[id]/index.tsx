@@ -95,7 +95,9 @@ export default function BookScreen() {
           <View style={styles.group}>
             <ProgressBar value={book.currentPage / book.totalPages} />
             <Text variant="caption" color="textSecondary">
-              {`Página ${book.currentPage} de ${book.totalPages}`}
+              {'Página '}
+              <Text variant="captionStrong">{formatNumber(book.currentPage)}</Text>
+              {` de ${formatNumber(book.totalPages)}`}
             </Text>
           </View>
         ) : null}

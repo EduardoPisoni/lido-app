@@ -98,9 +98,15 @@ export function TodayGoal({ pagesToday, target }: { pagesToday: number; target: 
     <View style={styles.today}>
       <ProgressBar goal value={pagesToday / target} />
       <Text variant="caption" color={reached ? 'accentText' : 'textSecondary'}>
-        {reached
-          ? `Meta de hoje alcançada! ${formatPages(pagesToday)}.`
-          : `Meta de hoje: ${formatNumber(pagesToday)} de ${formatPages(target)}`}
+        {reached ? (
+          `Meta de hoje alcançada! ${formatPages(pagesToday)}.`
+        ) : (
+          <>
+            {'Meta de hoje: '}
+            <Text variant="captionStrong">{formatNumber(pagesToday)}</Text>
+            {` de ${formatPages(target)}`}
+          </>
+        )}
       </Text>
     </View>
   );

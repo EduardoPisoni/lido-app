@@ -18,11 +18,17 @@ function defaultStart(status: ReadingStatus): string {
   return status === 'reading' ? formatDateBr(toLocalDateString(new Date())) : '';
 }
 
-type Errors = { title?: string; pages?: string; started?: string; finished?: string };
+type Errors = {
+  title?: string;
+  pages?: string;
+  initialPage?: string;
+  started?: string;
+  finished?: string;
+};
 
 type BookFormProps = {
   /** Livro a editar. Sem ele, o formulário é de cadastro. */
-  book?: BookInput & { currentPage: number };
+  book?: BookInput & { currentPage: number; sessionCount: number };
   /** Dados vindos da busca, para começar o cadastro preenchido. */
   prefill?: Pick<BookInput, 'title' | 'authors' | 'totalPages'>;
   /** Status marcado ao abrir o cadastro. */
@@ -52,6 +58,9 @@ export function BookForm({
     return book.startedOn ? formatDateBr(book.startedOn) : '';
   });
   const [finished, setFinished] = useState(book?.finishedOn ? formatDateBr(book.finishedOn) : '');
+  const [initialPage, setInitialPage] = useState(
+    book?.initialPage != null ? String(book.initialPage) : '',
+  );
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
 
@@ -60,15 +69,30 @@ export function BookForm({
   // No cadastro de um livro já terminado, pedir só a data de término deixa o formulário mais curto.
   const hasStarted = status === 'reading' || (editing && hasFinished);
 
+  // Com sessões registradas, a página atual vem delas e esta não muda mais.
+  const asksInitialPage = status === 'reading' && !isAudio && !book?.sessionCount;
+
+  const changeInitialPage = (text: string) => {
+    const digits = onlyDigits(text);
+    setInitialPage(digits);
+    // Quem já está no meio do livro não começou hoje: tira a data sugerida.
+    if (!editing && Number(digits) > 0 && started === defaultStart('reading')) setStarted('');
+  };
+
   const changeStatus = (next: ReadingStatus) => {
     setStatus(next);
-    setStarted(defaultStart(next));
+    setStarted(Number(initialPage) > 0 ? '' : defaultStart(next));
     setFinished('');
-    setErrors((e) => ({ ...e, started: undefined, finished: undefined }));
+    setErrors((e) => ({ ...e, initialPage: undefined, started: undefined, finished: undefined }));
   };
 
   const submit = () => {
     const totalPages = !isAudio && pages ? Number(pages) : null;
+    const firstPage = asksInitialPage
+      ? initialPage
+        ? Number(initialPage)
+        : null
+      : (book?.initialPage ?? null);
     const startedOn = hasStarted ? parseDateBr(started) : null;
     const finishedOn = hasFinished ? parseDateBr(finished) : null;
 
@@ -76,8 +100,16 @@ export function BookForm({
     if (!title.trim()) found.title = 'Informe o título.';
     if (totalPages === 0) {
       found.pages = 'O total de páginas precisa ser maior que zero.';
-    } else if (book && totalPages !== null && totalPages < book.currentPage) {
+    } else if (
+      book &&
+      !asksInitialPage &&
+      totalPages !== null &&
+      totalPages < book.currentPage
+    ) {
       found.pages = `Você já registrou leitura até a página ${book.currentPage}.`;
+    }
+    if (asksInitialPage && firstPage && totalPages && firstPage >= totalPages) {
+      found.initialPage = 'Precisa ser menor que o total de páginas.';
     }
     if (hasStarted) found.started = dateError(started);
     if (hasFinished) found.finished = dateError(finished);
@@ -100,6 +132,7 @@ export function BookForm({
       status,
       startedOn,
       finishedOn,
+      initialPage: firstPage,
     });
   };
 
@@ -140,12 +173,29 @@ export function BookForm({
           <ChipGroup options={STATUS_OPTIONS} value={status} onChange={changeStatus} />
         </FieldGroup>
       )}
+      {asksInitialPage ? (
+        <TextField
+          label="Em que página você está? (opcional)"
+          value={initialPage}
+          onChangeText={changeInitialPage}
+          error={errors.initialPage}
+          hint="Preencha se já leu uma parte. Essas páginas não contam nas suas estatísticas."
+          placeholder="0"
+          keyboardType="number-pad"
+          maxLength={5}
+        />
+      ) : null}
       {hasStarted ? (
         <DateField
           label="Começou em (opcional)"
           value={started}
           onChange={setStarted}
           error={errors.started}
+          hint={
+            asksInitialPage && Number(initialPage) > 0
+              ? 'Se não lembrar, deixe em branco.'
+              : undefined
+          }
         />
       ) : null}
       {hasFinished ? (
