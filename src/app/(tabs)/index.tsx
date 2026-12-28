@@ -48,7 +48,7 @@ export default function TodayScreen() {
   const current = readings.find((r) => r.readingId === selectedId) ?? readings[0];
 
   return (
-    <Screen title="Hoje" subtitle="Seu livro atual e a sequência de leitura">
+    <Screen title="Hoje" subtitle="Seus livros e a sequência de leitura">
       {current ? (
         <Card>
           <Text variant="caption" color="textSecondary">
@@ -147,7 +147,9 @@ function CurrentBook({ reading }: { reading: CurrentReading }) {
           <View style={styles.progress}>
             <ProgressBar value={reading.currentPage / reading.totalPages} />
             <Text variant="caption" color="textSecondary">
-              {`Página ${formatNumber(reading.currentPage)} de ${formatNumber(reading.totalPages)}`}
+              {'Página '}
+              <Text variant="captionStrong">{formatNumber(reading.currentPage)}</Text>
+              {` de ${formatNumber(reading.totalPages)}`}
             </Text>
           </View>
         ) : null}
@@ -178,9 +180,9 @@ function CurrentGoal({ reading }: { reading: CurrentReading }) {
 function Forecast({ remainingPages, days }: { remainingPages: number; days: number | null }) {
   const lines: { icon: IconName; text: string }[] =
     remainingPages === 0
-      ? [{ icon: 'document-text-outline', text: 'Você chegou à última página.' }]
+      ? [{ icon: 'book-outline', text: 'Você chegou à última página.' }]
       : [
-          { icon: 'document-text-outline', text: `Faltam ${formatPages(remainingPages)}` },
+          { icon: 'book-outline', text: `Faltam ${formatPages(remainingPages)}` },
           ...(days === null
             ? []
             : [

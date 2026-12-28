@@ -12,6 +12,8 @@ export type ActiveReading = {
   readingId: number;
   title: string;
   totalPages: number | null;
+  /** Página em que já estava ao cadastrar; null se não informada */
+  initialPage: number | null;
   format: BookFormat;
 };
 
@@ -23,6 +25,7 @@ export function getActiveReadings(db: Database): ActiveReading[] {
       readingId: readings.id,
       title: books.title,
       totalPages: books.totalPages,
+      initialPage: readings.initialPage,
       format: sql<BookFormat>`coalesce(${readings.format}, ${books.defaultFormat})`,
     })
     .from(readings)

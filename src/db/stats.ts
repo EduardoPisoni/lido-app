@@ -147,7 +147,7 @@ export function getEndedReadings(db: Database): EndedReading[] {
       genres: books.genres,
       stopPage: sql<
         number | null
-      >`(select max(${sessions.endPage}) from ${sessions} where ${sessions.readingId} = ${readings.id})`,
+      >`coalesce((select max(${sessions.endPage}) from ${sessions} where ${sessions.readingId} = ${readings.id}), ${readings.initialPage})`,
       totalPages: books.totalPages,
     })
     .from(readings)
@@ -174,7 +174,8 @@ export function getGenreSessions(db: Database): GenreSession[] {
 
 /**
  * Leituras terminadas, de todos os anos, com o dia em que começaram. Sem data
- * de início, vale o dia da primeira sessão.
+ * de início, vale o dia da primeira sessão, menos nos livros cadastrados já no
+ * meio: a primeira sessão deles não é o começo do livro.
  */
 export function getFinishedSpans(db: Database): FinishedSpan[] {
   return db
@@ -182,7 +183,7 @@ export function getFinishedSpans(db: Database): FinishedSpan[] {
       genres: books.genres,
       startDay: sql<
         string | null
-      >`coalesce(${readings.startedOn}, (select min(date(${localStart})) from ${sessions} where ${sessions.readingId} = ${readings.id}))`,
+      >`coalesce(${readings.startedOn}, case when coalesce(${readings.initialPage}, 0) = 0 then (select min(date(${localStart})) from ${sessions} where ${sessions.readingId} = ${readings.id}) end)`,
       finishedOn: sql<string>`${readings.finishedOn}`,
     })
     .from(readings)
@@ -307,7 +308,7 @@ export function getCurrentReadings(db: Database, today = new Date()): CurrentRea
       coverUrl: books.coverUrl,
       format: sql<BookFormat>`coalesce(${readings.format}, ${books.defaultFormat})`,
       totalPages: books.totalPages,
-      currentPage: sql<number>`(select coalesce(max(${sessions.endPage}), 0) ${ofReading})`,
+      currentPage: sql<number>`coalesce((select max(${sessions.endPage}) ${ofReading}), ${readings.initialPage}, 0)`,
       pagesRead: sql<number>`(select coalesce(sum(${pagesInSession}), 0) ${ofReading})`,
       firstDay: sql<string | null>`(select min(date(${localStart})) ${ofReading})`,
       startedOn: readings.startedOn,

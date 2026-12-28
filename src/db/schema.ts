@@ -67,6 +67,11 @@ export const readings = sqliteTable(
     /** Nota de 1 a 5 */
     rating: integer('rating'),
     format: text('format', { enum: BOOK_FORMATS }),
+    /**
+     * Página em que a pessoa já estava ao cadastrar o livro. O que foi lido antes
+     * não conta nas estatísticas. Nula se não foi informada.
+     */
+    initialPage: integer('initial_page'),
     /** Meta desta leitura: páginas por dia (opcional) */
     goalPagesPerDay: integer('goal_pages_per_day'),
     /** Meta desta leitura: em quantos dias ler, contando o dia em que começou (opcional) */

@@ -40,7 +40,7 @@ export function getShelfItems(db: Database, status?: ReadingStatus): ShelfItem[]
       authors: books.authors,
       totalPages: books.totalPages,
       format: sql<BookFormat>`coalesce(${readings.format}, ${books.defaultFormat})`,
-      currentPage: sql<number>`(select coalesce(max(${sessions.endPage}), 0) from ${sessions} where ${sessions.readingId} = ${readings.id})`,
+      currentPage: sql<number>`coalesce((select max(${sessions.endPage}) from ${sessions} where ${sessions.readingId} = ${readings.id}), ${readings.initialPage}, 0)`,
       startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
       coverUrl: books.coverUrl,
@@ -62,6 +62,8 @@ export type BookInput = {
   startedOn: string | null;
   /** AAAA-MM-DD */
   finishedOn: string | null;
+  /** Página em que já estava ao cadastrar; null se não informada */
+  initialPage: number | null;
 };
 
 /** O que se sabe do livro além do formulário: o resultado da busca ou só o ISBN digitado. */
@@ -94,6 +96,7 @@ export function createBook(db: Database, input: BookInput, origin: BookOrigin) {
         status: input.status,
         startedOn: input.startedOn,
         finishedOn: input.finishedOn,
+        initialPage: input.initialPage,
         format: input.format,
       })
       .run();
@@ -169,6 +172,7 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
       status: readings.status,
       startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
+      initialPage: readings.initialPage,
       rating: readings.rating,
       goalPagesPerDay: readings.goalPagesPerDay,
       goalDays: readings.goalDays,
@@ -185,9 +189,9 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
     .all();
   if (!row) return null;
 
-  const [totals] = db
+  const [{ lastPage, ...totals }] = db
     .select({
-      currentPage: sql<number>`coalesce(max(${sessions.endPage}), 0)`,
+      lastPage: sql<number | null>`max(${sessions.endPage})`,
       sessionCount: sql<number>`count(*)`,
       pagesRead: sql<number>`coalesce(sum(${sessions.endPage} - ${sessions.startPage}), 0)`,
       minutesRead: sql<number>`coalesce(sum(${sessions.durationMin}), 0)`,
@@ -205,7 +209,7 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
     .where(eq(readings.bookId, row.bookId))
     .all();
 
-  return { ...row, ...totals, ...history };
+  return { ...row, currentPage: lastPage ?? row.initialPage ?? 0, ...totals, ...history };
 }
 
 /** Salva a edição do livro e da leitura. */
@@ -229,6 +233,7 @@ export function updateBook(
         status: input.status,
         startedOn: input.startedOn,
         finishedOn: input.finishedOn,
+        initialPage: input.initialPage,
         format: input.format,
       })
       .where(eq(readings.id, readingId))

@@ -39,6 +39,8 @@ export const Typography = {
   bodyStrong: { fontFamily: Fonts.semibold, fontSize: 16, lineHeight: 24 },
   /** Legendas e rótulos */
   caption: { fontFamily: Fonts.medium, fontSize: 13, lineHeight: 18 },
+  /** Legenda com mais peso, na mesma linha de uma legenda comum */
+  captionStrong: { fontFamily: Fonts.semibold, fontSize: 13, lineHeight: 18 },
   /** Números grandes das estatísticas */
   number: { fontFamily: Fonts.bold, fontSize: 32, lineHeight: 38 },
 } satisfies Record<string, TextStyle>;

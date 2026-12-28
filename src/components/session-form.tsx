@@ -48,7 +48,7 @@ export function SessionForm({
   onSubmit: (input: SessionInput) => void;
 }) {
   const colors = useColors();
-  const { readingId, totalPages } = reading;
+  const { readingId, totalPages, initialPage } = reading;
   const isAudio = reading.format === 'audiobook';
   const existing = useDbQuery((db) => getReadingSessions(db, readingId));
   const timer = useReadingTimer();
@@ -69,6 +69,9 @@ export function SessionForm({
   // Enquanto a data digitada não é válida, usa hoje para mostrar a página de partida.
   const day = resolveDay(dayChoice, date);
   const { previous, next } = findNeighbors(existing, day ?? toLocalDateString(new Date()));
+
+  // Onde a pessoa estava antes desta sessão; null se o app ainda não sabe.
+  const knownPage = previous?.endPage ?? initialPage;
 
   const changeEndPage = (text: string) => {
     const digits = onlyDigits(text);
@@ -106,7 +109,7 @@ export function SessionForm({
   };
 
   const submit = () => {
-    const from = previous?.endPage ?? Number(firstPage);
+    const from = knownPage ?? Number(firstPage);
     const to = isAudio ? null : Number(endPage);
     const durationMin = shownMinutes ? Number(shownMinutes) : null;
 
@@ -146,7 +149,7 @@ export function SessionForm({
     <>
       {isAudio ? null : (
         <>
-          {previous ? null : (
+          {knownPage !== null ? null : (
             <TextField
               label="Começou na página (opcional)"
               value={firstPage}
@@ -162,7 +165,7 @@ export function SessionForm({
             value={endPage}
             onChangeText={changeEndPage}
             error={errors.endPage}
-            hint={startHint(previous?.endPage ?? null, totalPages)}
+            hint={startHint(knownPage, totalPages)}
             keyboardType="number-pad"
             maxLength={5}
             autoFocus

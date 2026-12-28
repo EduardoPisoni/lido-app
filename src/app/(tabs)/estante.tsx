@@ -40,6 +40,7 @@ import {
   type ShelfRow,
   type ShelfSort,
 } from '@/lib/shelf';
+import { formatNumber } from '@/lib/format';
 import { useStoredChoice } from '@/lib/stored-choice';
 import { Radius, Spacing, Typography, useColors } from '@/theme';
 
@@ -275,9 +276,7 @@ function BookCard({ item, onLongPress }: { item: ShelfItem; onLongPress: () => v
           ) : null}
           <StatusBadge status={item.status} />
           {showProgress ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
-          <Text variant="caption" color="textSecondary">
-            {bookDetails(item)}
-          </Text>
+          <BookDetails item={item} />
         </View>
       </Card>
     </Pressable>
@@ -320,20 +319,24 @@ function GridBook({
   );
 }
 
-function bookDetails(item: ShelfItem): string {
-  const details = [FORMAT_LABELS[item.format]];
-  if (item.totalPages !== null) {
-    details.push(
-      item.status === 'reading'
-        ? `Página ${item.currentPage} de ${item.totalPages}`
-        : `${item.totalPages} páginas`,
-    );
-  }
-  if (item.finishedOn) {
-    const verb = item.status === 'abandoned' ? 'Abandonado' : 'Terminado';
-    details.push(`${verb} em ${formatDateBr(item.finishedOn)}`);
-  }
-  return details.join(' · ');
+/** "Físico · Página 120 de 300", com a página atual em negrito e mais escura. */
+function BookDetails({ item }: { item: ShelfItem }) {
+  const verb = item.status === 'abandoned' ? 'Abandonado' : 'Terminado';
+  return (
+    <Text variant="caption" color="textSecondary">
+      {FORMAT_LABELS[item.format]}
+      {item.totalPages === null ? null : item.status === 'reading' ? (
+        <>
+          {' · Página '}
+          <Text variant="captionStrong">{formatNumber(item.currentPage)}</Text>
+          {` de ${formatNumber(item.totalPages)}`}
+        </>
+      ) : (
+        ` · ${formatNumber(item.totalPages)} páginas`
+      )}
+      {item.finishedOn ? ` · ${verb} em ${formatDateBr(item.finishedOn)}` : null}
+    </Text>
+  );
 }
 
 /** Rótulo da troca de status no menu, conforme o status de agora. */
