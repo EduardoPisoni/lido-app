@@ -66,6 +66,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "781d0fdf-0926-46e7-9d4d-c60b157fdff6"
+      }
+    },
+    "owner": "pisoni"
   }
 }
