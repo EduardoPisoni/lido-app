@@ -62,6 +62,14 @@ ele exige do modelo atual.
   Open Library.
 - Esforço: médio, envolve permissão de câmera e teste em aparelho real.
 
+### 13. Tela que acompanha o dedo ao arrastar entre as abas
+- Por que: hoje a aba troca no meio do arrasto, com uma animação curta, mas a
+  tela não se move junto com o dedo, como no Instagram.
+- Como: trocar a navegação das abas por um paginador, mantendo a barra, o
+  cabeçalho e o botão de registrar. Cuidar para não conflitar com a lista de
+  capas em Hoje e o mapa de calor em Estatísticas.
+- Esforço: médio, mexe na navegação e precisa de teste em aparelho real.
+
 ## Ajustes rápidos
 
 Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
@@ -116,3 +124,4 @@ Pequenos, sem mudança no banco. Cabem entre um item maior e outro.
 5. ~~Resumo do ano~~ (feito)
 6. Código de barras e empréstimos, na ordem que der vontade
 7. ~~Ajustes rápidos (posição dos cartões, ícones, lembrete, previsão e Estante)~~ (feito)
+8. Tela que acompanha o dedo entre as abas
