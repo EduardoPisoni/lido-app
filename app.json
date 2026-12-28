@@ -77,6 +77,12 @@
         "projectId": "781d0fdf-0926-46e7-9d4d-c60b157fdff6"
       }
     },
-    "owner": "pisoni"
+    "owner": "pisoni",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/781d0fdf-0926-46e7-9d4d-c60b157fdff6"
+    }
   }
 }
