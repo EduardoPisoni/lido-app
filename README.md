@@ -125,6 +125,8 @@ Para só testar num Android, sem loja: `npx eas-cli@latest build --platform andr
 
 O identificador do app nas lojas é `com.eduardopisoni.lido`, definido no `app.json`. Ele não pode mudar depois do primeiro envio.
 
+A política de privacidade pedida pelo Play Console fica em [`docs/privacidade.md`](docs/privacidade.md). Atualize-a sempre que o app passar a usar ou enviar dados novos.
+
 ## Estrutura do projeto
 
 ```
