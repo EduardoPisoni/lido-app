@@ -294,12 +294,31 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   icon?: IconName;
   hint?: string;
   error?: string;
+  /** Botão ao lado do campo (ex.: abrir o calendário) */
+  accessory?: ReactNode;
 };
 
 /** Campo de texto com rótulo, dica e mensagem de erro. */
-export function TextField({ label, icon, hint, error, ...rest }: TextFieldProps) {
+export function TextField({ label, icon, hint, error, accessory, ...rest }: TextFieldProps) {
   const colors = useColors();
   const message = error ?? hint;
+  const input = (
+    <TextInput
+      accessibilityLabel={label}
+      placeholderTextColor={colors.textSecondary}
+      style={[
+        styles.input,
+        {
+          color: colors.text,
+          backgroundColor: colors.surface,
+          borderColor: error ? colors.accent : colors.border,
+        },
+        rest.multiline && styles.multiline,
+        accessory ? styles.inputBesideAccessory : null,
+      ]}
+      {...rest}
+    />
+  );
   return (
     <View style={styles.field}>
       <View style={styles.fieldLabel}>
@@ -308,20 +327,14 @@ export function TextField({ label, icon, hint, error, ...rest }: TextFieldProps)
           {label}
         </Text>
       </View>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.textSecondary}
-        style={[
-          styles.input,
-          {
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.accent : colors.border,
-          },
-          rest.multiline && styles.multiline,
-        ]}
-        {...rest}
-      />
+      {accessory ? (
+        <View style={styles.inputRow}>
+          {input}
+          {accessory}
+        </View>
+      ) : (
+        input
+      )}
       {message ? (
         <Text
           variant="caption"
@@ -402,6 +415,31 @@ export function Description({ children }: { children: ReactNode }) {
     <Text variant="caption" color="textSecondary" style={styles.description}>
       {children}
     </Text>
+  );
+}
+
+/**
+ * Título de um cartão com um botão que mostra e esconde a explicação de como os
+ * números são calculados, para ela não ocupar espaço o tempo todo.
+ */
+export function InfoHeading({ title, info }: { title: string; info: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <View style={styles.infoHeading}>
+        <Text variant="heading" style={styles.infoTitle}>
+          {title}
+        </Text>
+        <IconButton
+          small
+          icon="information"
+          label={open ? `Esconder explicação de ${title}` : `Como ler ${title}`}
+          selected={open}
+          onPress={() => setOpen(!open)}
+        />
+      </View>
+      {open ? <Description>{info}</Description> : null}
+    </>
   );
 }
 
@@ -525,6 +563,14 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
     paddingHorizontal: Spacing.md,
   },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  inputBesideAccessory: {
+    flex: 1,
+  },
   multiline: {
     minHeight: 120,
     paddingTop: Spacing.sm,
@@ -549,6 +595,14 @@ const styles = StyleSheet.create({
   },
   description: {
     fontStyle: 'italic',
+  },
+  infoHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  infoTitle: {
+    flex: 1,
   },
   divider: {
     height: 1,

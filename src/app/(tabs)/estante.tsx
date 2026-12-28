@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
-import { BookCover, coverProgress } from '@/components/book-cover';
+import { BookCover, coverProgress, coverShowsProgress } from '@/components/book-cover';
 import { Select } from '@/components/select';
 import { STATUS_ICONS, StatusBadge, statusLabel } from '@/components/status-badge';
 import {
@@ -24,7 +24,7 @@ import {
 } from '@/components/ui';
 import { deleteReading, getShelfItems, setReadingStatus, type ShelfItem } from '@/db/books';
 import { db } from '@/db/client';
-import { formatDateBr } from '@/db/dates';
+import { formatPartialDate } from '@/db/dates';
 import { FORMAT_LABELS } from '@/db/labels';
 import { READING_STATUSES, type ReadingStatus } from '@/db/schema';
 import { getShelfCounts } from '@/db/stats';
@@ -257,12 +257,16 @@ function openBook(item: ShelfItem) {
   router.push({ pathname: '/livro/[id]', params: { id: item.readingId } });
 }
 
+/** A barra só aparece onde a cor da capa não mostra o progresso. */
+function showsProgressBar(item: ShelfItem): boolean {
+  return coverProgress(item) !== undefined && !coverShowsProgress(item.coverUrl);
+}
+
 /**
  * O selo do status aparece sempre, mesmo filtrando por um status só: assim a
  * capa e o card ficam iguais em todas as abas e o status continua visível.
  */
 function BookCard({ item, onLongPress }: { item: ShelfItem; onLongPress: () => void }) {
-  const showProgress = item.status === 'reading' && item.totalPages !== null;
   return (
     <Pressable
       {...bookPressProps(item, onLongPress)}
@@ -275,7 +279,7 @@ function BookCard({ item, onLongPress }: { item: ShelfItem; onLongPress: () => v
             <Text color="textSecondary">{item.authors.join(', ')}</Text>
           ) : null}
           <StatusBadge status={item.status} />
-          {showProgress ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
+          {showsProgressBar(item) ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
           <BookDetails item={item} />
         </View>
       </Card>
@@ -292,12 +296,17 @@ function GridBook({
   width: number;
   onLongPress: () => void;
 }) {
-  const showProgress = item.status === 'reading' && item.totalPages !== null;
+  const progress = coverProgress(item);
   const authors = item.authors.join(', ');
   return (
     <Pressable
       {...bookPressProps(item, onLongPress)}
-      accessibilityLabel={[item.title, authors, statusLabel(item.status)]
+      accessibilityLabel={[
+        item.title,
+        authors,
+        statusLabel(item.status),
+        progress !== undefined && `${Math.round(progress * 100)}% lido`,
+      ]
         .filter(Boolean)
         .join(', ')}
       style={({ pressed }) => [{ width, gap: Spacing.xs }, pressed && { opacity: 0.8 }]}>
@@ -306,7 +315,7 @@ function GridBook({
         <BookCover url={item.coverUrl} width={width} progress={coverProgress(item)} />
         <StatusBadge status={item.status} variant="corner" />
       </View>
-      {showProgress ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
+      {showsProgressBar(item) ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
       <Text variant="caption" numberOfLines={2} style={styles.gridTitle}>
         {item.title}
       </Text>
@@ -334,7 +343,7 @@ function BookDetails({ item }: { item: ShelfItem }) {
       ) : (
         ` · ${formatNumber(item.totalPages)} páginas`
       )}
-      {item.finishedOn ? ` · ${verb} em ${formatDateBr(item.finishedOn)}` : null}
+      {item.finishedOn ? ` · ${verb} em ${formatPartialDate(item.finishedOn, item.finishedPrecision)}` : null}
     </Text>
   );
 }

@@ -31,6 +31,14 @@ export function pageProgress(book: {
 }
 
 /**
+ * Se a cor da capa já mostra o progresso, o que dispensa a barra. Precisa haver
+ * capa, e o iOS não aplica `grayscale`.
+ */
+export function coverShowsProgress(url: string | null): boolean {
+  return url !== null && Platform.OS === 'android';
+}
+
+/**
  * Filtro que deixa a imagem inteira em preto e branco e devolve a cor aos poucos,
  * conforme a leitura avança. Usado no fundo desfocado da página do livro; a capa
  * nítida enche de baixo para cima (veja `BookCover`).

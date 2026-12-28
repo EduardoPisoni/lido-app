@@ -6,7 +6,7 @@
  * pela coluna `utc_offset_min`. Assim uma leitura às 23h em Brasília continua
  * contando no mesmo dia.
  */
-import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
@@ -24,6 +24,15 @@ import {
 /** Expressão SQL com a data/hora local da sessão. */
 const localStart = sql`datetime(${sessions.startedAt}, ${sessions.utcOffsetMin} || ' minutes')`;
 const pagesInSession = sql`coalesce(${sessions.endPage} - ${sessions.startPage}, 0)`;
+
+/**
+ * Último dia em que a leitura pode ter terminado. Numa data aproximada, `finishedOn`
+ * é o primeiro dia do mês ou do ano.
+ */
+const lastFinishedDay = sql`case ${readings.finishedPrecision}
+  when 'year' then date(${readings.finishedOn}, 'start of year', '+1 year', '-1 day')
+  when 'month' then date(${readings.finishedOn}, 'start of month', '+1 month', '-1 day')
+  else ${readings.finishedOn} end`;
 
 export type YearSummary = {
   booksRead: number;
@@ -46,14 +55,19 @@ export function getYearSummary(db: Database, year: number): YearSummary {
 
 /**
  * Resumo de um período, de `from` a `to` (AAAA-MM-DD, os dois incluídos). Livros
- * contam pela data de término; sessões, pelo dia local.
+ * contam pela data de término; sessões, pelo dia local. Um término aproximado (só o
+ * mês ou o ano) conta se couber inteiro no período.
  */
 export function getSummaryBetween(db: Database, from: string, to: string): YearSummary {
   const [bookRow] = db
     .select({ n: sql<number>`count(*)` })
     .from(readings)
     .where(
-      and(eq(readings.status, 'read'), sql`${readings.finishedOn} between ${from} and ${to}`),
+      and(
+        eq(readings.status, 'read'),
+        sql`${readings.finishedOn} >= ${from}`,
+        sql`${lastFinishedDay} <= ${to}`,
+      ),
     )
     .all();
 
@@ -104,7 +118,7 @@ export function getRecentPace(
 
 export type FinishedDay = { day: string; title: string };
 
-/** Livros terminados no ano, com o dia do término, em ordem de data. */
+/** Livros terminados no ano, com o dia do término, em ordem de data. Só os de data exata. */
 export function getFinishedDays(db: Database, year: number): FinishedDay[] {
   return db
     .select({ day: sql<string>`${readings.finishedOn}`, title: books.title })
@@ -113,6 +127,7 @@ export function getFinishedDays(db: Database, year: number): FinishedDay[] {
     .where(
       and(
         eq(readings.status, 'read'),
+        isNull(readings.finishedPrecision),
         sql`substr(${readings.finishedOn}, 1, 4) = ${String(year)}`,
       ),
     )
@@ -175,7 +190,8 @@ export function getGenreSessions(db: Database): GenreSession[] {
 /**
  * Leituras terminadas, de todos os anos, com o dia em que começaram. Sem data
  * de início, vale o dia da primeira sessão, menos nos livros cadastrados já no
- * meio: a primeira sessão deles não é o começo do livro.
+ * meio: a primeira sessão deles não é o começo do livro. Um término aproximado fica
+ * de fora, porque não dá para contar os dias.
  */
 export function getFinishedSpans(db: Database): FinishedSpan[] {
   return db
@@ -188,7 +204,13 @@ export function getFinishedSpans(db: Database): FinishedSpan[] {
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
-    .where(and(eq(readings.status, 'read'), isNotNull(readings.finishedOn)))
+    .where(
+      and(
+        eq(readings.status, 'read'),
+        isNotNull(readings.finishedOn),
+        isNull(readings.finishedPrecision),
+      ),
+    )
     .all();
 }
 
@@ -207,7 +229,10 @@ export function getDailyReading(db: Database, year: number): DailyReading[] {
     .all();
 }
 
-/** Livros terminados em cada mês (0 = janeiro ... 11 = dezembro). */
+/**
+ * Livros terminados em cada mês (0 = janeiro ... 11 = dezembro). Ficam de fora os
+ * que só têm o ano do término.
+ */
 export function getFinishedByMonth(db: Database, year: number): number[] {
   const rows = db
     .select({
@@ -216,7 +241,11 @@ export function getFinishedByMonth(db: Database, year: number): number[] {
     })
     .from(readings)
     .where(
-      and(eq(readings.status, 'read'), sql`substr(${readings.finishedOn}, 1, 4) = ${String(year)}`),
+      and(
+        eq(readings.status, 'read'),
+        sql`substr(${readings.finishedOn}, 1, 4) = ${String(year)}`,
+        sql`${readings.finishedPrecision} is not 'year'`,
+      ),
     )
     .groupBy(sql`1`)
     .all();

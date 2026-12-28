@@ -173,7 +173,13 @@ export function YearReviewCard({
         {highlights.map((item) => (
           <View key={item.label} style={[styles.row, { gap: size(8), alignItems: 'center' }]}>
             <Ionicons name={item.icon} size={size(16)} color={C.accent} />
-            <Text style={[styles.soft, { fontSize: size(12), fontFamily: Fonts.regular }]}>
+            {/* O título de uma meta pode ser comprido: deixa espaço para o valor. */}
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.soft,
+                { maxWidth: '60%', fontSize: size(12), fontFamily: Fonts.regular },
+              ]}>
               {item.label}
             </Text>
             <Text

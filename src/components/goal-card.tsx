@@ -15,7 +15,8 @@ import { formatPeriod, fullYear, goalTitle } from '@/lib/goal-period';
 import { Spacing } from '@/theme';
 
 export function confirmDeleteGoal(goal: Goal, onDeleted?: () => void) {
-  Alert.alert(`Excluir a ${goalTitle(goal).toLowerCase()}?`, 'Ela também sai do histórico.', [
+  const name = goal.title ? `meta "${goal.title}"` : goalTitle(goal).toLowerCase();
+  Alert.alert(`Excluir a ${name}?`, 'Ela também sai do histórico.', [
     { text: 'Cancelar', style: 'cancel' },
     {
       text: 'Excluir',
@@ -76,6 +77,7 @@ export function EndedGoalCard({ goal }: { goal: GoalProgress }) {
   return (
     <Card>
       <Text variant="heading">{reached ? 'Meta alcançada! 🎉' : 'Sua meta terminou'}</Text>
+      {goal.title ? <Text variant="bodyStrong">{goal.title}</Text> : null}
       <Text color="textSecondary">
         {formatPeriod(goal)}
       </Text>
@@ -118,7 +120,8 @@ export function GoalProgressCard({
           />
         ) : null}
       </View>
-      {fullYear(goal) === null ? (
+      {/* O título automático de uma meta anual já diz o período. */}
+      {goal.title || fullYear(goal) === null ? (
         <Text variant="caption" color="textSecondary">
           {`${formatPeriod(goal)}${ended ? ' · Encerrada' : ''}`}
         </Text>

@@ -12,8 +12,10 @@ import {
   ChipGroup,
   Description,
   Divider,
+  InfoHeading,
   Screen,
   StatTile,
+  StatValue,
   Text,
 } from '@/components/ui';
 import { formatDateBr, toLocalDateString } from '@/db/dates';
@@ -42,7 +44,6 @@ import {
   sumByMonth,
   sumByWeekday,
   topGenres,
-  type AbandonCount,
   type GenreCount,
   type GenrePace,
   type Metric,
@@ -329,6 +330,39 @@ function PaceCard({
   );
 }
 
+/** Uma linha de gênero: nome, valor e barra (`share` vai de 0 a 1). */
+function GenreBar({
+  genre,
+  value,
+  spoken = value,
+  share,
+  color,
+}: {
+  genre: string;
+  value: string;
+  /** O valor por extenso, para o leitor de tela */
+  spoken?: string;
+  share: number;
+  color: string;
+}) {
+  const colors = useColors();
+  return (
+    <View accessible accessibilityLabel={`${genre}: ${spoken}`} style={styles.genre}>
+      <View style={styles.genreHeader}>
+        <Text style={styles.genreName} numberOfLines={1}>
+          {genre}
+        </Text>
+        <Text variant="caption" color="textSecondary">
+          {value}
+        </Text>
+      </View>
+      <View style={[styles.genreTrack, { backgroundColor: colors.border }]}>
+        <AnimatedFill pct={share * 100} color={color} />
+      </View>
+    </View>
+  );
+}
+
 /** Gêneros dos livros terminados no ano, do mais lido para o menos. */
 function GenresCard({ genres }: { genres: GenreCount[] }) {
   const colors = useColors();
@@ -337,27 +371,14 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
     <Card>
       <Text variant="heading">Gêneros mais lidos</Text>
       {genres.map(({ genre, count }) => (
-        <View
+        <GenreBar
           key={genre}
-          accessible
-          accessibilityLabel={`${genre}: ${formatBooks(count)}`}
-          style={styles.genre}>
-          <View style={styles.genreHeader}>
-            <Text style={styles.genreName} numberOfLines={1}>
-              {genre}
-            </Text>
-            <Text variant="caption" color="textSecondary">
-              {formatBooks(count)}
-            </Text>
-          </View>
-          <View style={[styles.genreTrack, { backgroundColor: colors.border }]}>
-            <AnimatedFill
-              pct={(count / max) * 100}
-              // O mais lido fica em amarelo, como o maior valor nos gráficos.
-              color={count === max ? colors.accent : colors.primary}
-            />
-          </View>
-        </View>
+          genre={genre}
+          value={formatBooks(count)}
+          share={count / max}
+          // O mais lido fica em amarelo, como o maior valor nos gráficos.
+          color={count === max ? colors.accent : colors.primary}
+        />
       ))}
       <Description>
         Um livro com mais de um gênero conta em cada um deles.
@@ -368,72 +389,69 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
 
 const formatDays = (days: number) => `${formatNumber(days)} ${days === 1 ? 'dia' : 'dias'}`;
 
-/** As medidas de um gênero que dá para calcular, na ordem em que aparecem. */
-function genrePaceItems(g: GenrePace) {
-  return [
-    g.pagesPerSession !== null && {
-      value: formatNumber(Math.round(g.pagesPerSession)),
-      label: 'pág. por sessão',
-      spoken: `${formatPages(Math.round(g.pagesPerSession))} por sessão`,
-    },
-    g.pagesPerDay !== null && {
-      value: formatNumber(Math.round(g.pagesPerDay)),
-      label: 'pág. por dia',
-      spoken: `${formatPages(Math.round(g.pagesPerDay))} por dia de leitura`,
-    },
-    g.daysToFinish !== null && {
-      value: formatDays(Math.round(g.daysToFinish)),
-      label: 'para terminar',
-      spoken: `${formatDays(Math.round(g.daysToFinish))} para terminar um livro`,
-    },
-  ].filter((item) => item !== false);
-}
+type PaceMetric = 'pagesPerSession' | 'pagesPerDay' | 'daysToFinish';
+
+const PACE_METRICS: {
+  value: PaceMetric;
+  label: string;
+  format: (value: number) => string;
+  /** O que vem depois do valor no leitor de tela */
+  spoken: string;
+}[] = [
+  { value: 'pagesPerSession', label: 'Por sessão', format: formatPages, spoken: 'por sessão' },
+  { value: 'pagesPerDay', label: 'Por dia', format: formatPages, spoken: 'por dia de leitura' },
+  {
+    value: 'daysToFinish',
+    label: 'Para terminar',
+    format: formatDays,
+    spoken: 'para terminar um livro',
+  },
+];
 
 /**
- * Ritmo em cada um dos gêneros mais lidos. Como o abandono, conta todos os
- * anos: num ano só, cada gênero tem poucas sessões.
+ * Ritmo em cada um dos gêneros mais lidos, uma medida por vez. Como o abandono,
+ * conta todos os anos: num ano só, cada gênero tem poucas sessões.
  */
 function GenrePaceCard({ genres }: { genres: GenrePace[] }) {
+  const colors = useColors();
+  const [chosen, setChosen] = useState<PaceMetric>('pagesPerSession');
+
+  // Só oferece as medidas que algum gênero tem (quem só ouve audiobooks não tem páginas).
+  const metrics = PACE_METRICS.filter((m) => genres.some((g) => g[m.value] !== null));
+  const metric = metrics.find((m) => m.value === chosen) ?? metrics[0];
+  const rows = genres
+    .flatMap((g) => {
+      const value = g[metric.value];
+      return value === null ? [] : [{ genre: g.genre, value: Math.round(value) }];
+    })
+    .sort((a, b) => b.value - a.value);
+  const max = Math.max(1, ...rows.map((r) => r.value));
+
   return (
     <Card>
-      <Text variant="heading">Ritmo por gênero</Text>
-      {genres.map((g) => {
-        const items = genrePaceItems(g);
-        return (
-          <View
-            key={g.genre}
-            accessible
-            accessibilityLabel={`${g.genre}: ${items.map((i) => i.spoken).join(', ')}`}
-            style={styles.genre}>
-            <Text variant="bodyStrong" numberOfLines={1}>
-              {g.genre}
-            </Text>
-            <View style={styles.paceValues}>
-              {items.map((item) => (
-                <View key={item.label} style={styles.paceValue}>
-                  <Text variant="heading">{item.value}</Text>
-                  <Text variant="caption" color="textSecondary">
-                    {item.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        );
-      })}
-      <Description>
-        Contando todos os anos, dos gêneros com mais sessões. O tempo para terminar é o do livro do
-        meio, do início ao fim, contando os dias sem leitura. Audiobooks não contam nas páginas.
-      </Description>
+      <InfoHeading
+        title="Ritmo por gênero"
+        info="Contando todos os anos, dos gêneros com mais sessões. Por dia, só entram os dias com leitura. O tempo para terminar é o do livro do meio, do início ao fim, contando os dias sem leitura. Audiobooks não contam nas páginas."
+      />
+      {metrics.length > 1 ? (
+        <ChipGroup options={metrics} value={metric.value} onChange={setChosen} />
+      ) : null}
+      {rows.map(({ genre, value }) => (
+        <GenreBar
+          key={genre}
+          genre={genre}
+          value={metric.format(value)}
+          spoken={`${metric.format(value)} ${metric.spoken}`}
+          share={value / max}
+          // Demorar mais para terminar não é conquista: ali nenhuma barra ganha destaque.
+          color={value === max && metric.value !== 'daysToFinish' ? colors.accent : colors.primary}
+        />
+      ))}
     </Card>
   );
 }
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-
-/** "2 de 6 · 33%": abandonados sobre terminados ou abandonados. */
-const abandonRatio = ({ abandoned, ended, rate }: AbandonCount) =>
-  `${formatNumber(abandoned)} de ${formatNumber(ended)} · ${percent(rate)}`;
 
 /**
  * Livros abandonados, no geral e por gênero. Não depende do ano escolhido:
@@ -444,44 +462,40 @@ function AbandonCard({ overall, genres }: AbandonStats) {
 
   return (
     <Card>
-      <Text variant="heading">Livros abandonados</Text>
-      <Text color="textSecondary">
-        {`Você abandonou ${formatNumber(overall.abandoned)} de ${formatBooks(overall.ended)} (${percent(overall.rate)}).`}
-        {overall.stopShare !== null
-          ? ` Em média, parou em ${percent(overall.stopShare)} do livro.`
-          : ''}
-      </Text>
-      {genres.map((g) => (
-        <View
-          key={g.genre}
-          accessible
-          accessibilityLabel={`${g.genre}: ${formatNumber(g.abandoned)} de ${formatBooks(g.ended)} abandonados, ${percent(g.rate)}${
-            g.stopShare !== null ? `. Para em ${percent(g.stopShare)} do livro` : ''
-          }`}
-          style={styles.genre}>
-          <View style={styles.genreHeader}>
-            <Text style={styles.genreName} numberOfLines={1}>
-              {g.genre}
-            </Text>
-            <Text variant="caption" color="textSecondary">
-              {abandonRatio(g)}
-            </Text>
-          </View>
-          <View style={[styles.genreTrack, { backgroundColor: colors.border }]}>
-            <AnimatedFill pct={g.rate * 100} color={colors.status.abandoned} />
-          </View>
-          {g.stopShare !== null ? (
-            <Text variant="caption" color="textSecondary">
-              {`Para em ${percent(g.stopShare)} do livro, em média`}
-            </Text>
-          ) : null}
+      <InfoHeading
+        title="Livros abandonados"
+        info={
+          genres.length > 0
+            ? 'Contando todos os anos. A porcentagem é sobre os livros terminados ou abandonados de cada gênero; um livro com mais de um gênero conta em cada um deles.'
+            : 'Contando todos os anos. A porcentagem é sobre os livros terminados ou abandonados. Os abandonados não têm gênero cadastrado.'
+        }
+      />
+      <View style={styles.streaks}>
+        <View accessible style={styles.streak}>
+          <StatValue value={percent(overall.rate)} />
+          <Text variant="caption" color="textSecondary">
+            {`abandonados (${formatNumber(overall.abandoned)} de ${formatBooks(overall.ended)})`}
+          </Text>
         </View>
+        {overall.stopShare !== null ? (
+          <View accessible style={styles.streak}>
+            <StatValue value={percent(overall.stopShare)} />
+            <Text variant="caption" color="textSecondary">
+              do livro, em média, até parar
+            </Text>
+          </View>
+        ) : null}
+      </View>
+      {genres.map((g) => (
+        <GenreBar
+          key={g.genre}
+          genre={g.genre}
+          value={`${formatNumber(g.abandoned)} de ${formatNumber(g.ended)} · ${percent(g.rate)}`}
+          spoken={`${formatNumber(g.abandoned)} de ${formatBooks(g.ended)} abandonados, ${percent(g.rate)}`}
+          share={g.rate}
+          color={colors.status.abandoned}
+        />
       ))}
-      <Description>
-        {genres.length > 0
-          ? 'Contando todos os anos. A porcentagem é sobre os livros terminados ou abandonados de cada gênero; um livro com mais de um gênero conta em cada um deles.'
-          : 'Contando todos os anos. Os livros abandonados não têm gênero cadastrado.'}
-      </Description>
     </Card>
   );
 }
@@ -526,8 +540,6 @@ const styles = StyleSheet.create({
   paceRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   paceLabel: { flex: 1 },
   genre: { gap: Spacing.xs },
-  paceValues: { flexDirection: 'row', gap: Spacing.md },
-  paceValue: { flex: 1 },
   genreHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md },
   genreName: { flex: 1 },
   genreTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
