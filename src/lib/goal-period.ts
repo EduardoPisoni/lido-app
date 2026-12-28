@@ -52,8 +52,13 @@ export function periodKind(period: Period): PeriodKind {
   return periodMonths(period) !== null ? 'months' : 'date';
 }
 
+/** O título dado pela pessoa ou, sem ele, o automático. */
+export function goalTitle(goal: Period & { title: string | null }): string {
+  return goal.title ?? automaticTitle(goal);
+}
+
 /** "Meta de 2026" ou "Meta até 09/04/2027". */
-export function goalTitle(period: Period): string {
+export function automaticTitle(period: Period): string {
   const year = fullYear(period);
   return year !== null ? `Meta de ${year}` : `Meta até ${formatDateBr(period.endsOn)}`;
 }

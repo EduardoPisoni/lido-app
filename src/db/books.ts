@@ -7,7 +7,15 @@ import type { CatalogBook } from '@/lib/book-search';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
-import { books, readings, sessions, type BookFormat, type BookSource, type ReadingStatus } from './schema';
+import {
+  books,
+  readings,
+  sessions,
+  type BookFormat,
+  type BookSource,
+  type DatePrecision,
+  type ReadingStatus,
+} from './schema';
 
 export type ShelfItem = {
   readingId: number;
@@ -20,6 +28,7 @@ export type ShelfItem = {
   currentPage: number;
   startedOn: string | null;
   finishedOn: string | null;
+  finishedPrecision: DatePrecision | null;
   coverUrl: string | null;
   /** Leituras deste livro, contando releituras */
   readingCount: number;
@@ -43,6 +52,7 @@ export function getShelfItems(db: Database, status?: ReadingStatus): ShelfItem[]
       currentPage: sql<number>`coalesce((select max(${sessions.endPage}) from ${sessions} where ${sessions.readingId} = ${readings.id}), ${readings.initialPage}, 0)`,
       startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
+      finishedPrecision: readings.finishedPrecision,
       coverUrl: books.coverUrl,
       readingCount: sql<number>`(select count(*) from ${readings} as r where r.book_id = ${books.id})`,
     })
@@ -62,6 +72,8 @@ export type BookInput = {
   startedOn: string | null;
   /** AAAA-MM-DD */
   finishedOn: string | null;
+  /** Preenchida se só se sabe o mês ou o ano do término; null se a data é exata */
+  finishedPrecision: DatePrecision | null;
   /** Página em que já estava ao cadastrar; null se não informada */
   initialPage: number | null;
 };
@@ -96,6 +108,7 @@ export function createBook(db: Database, input: BookInput, origin: BookOrigin) {
         status: input.status,
         startedOn: input.startedOn,
         finishedOn: input.finishedOn,
+        finishedPrecision: input.finishedPrecision,
         initialPage: input.initialPage,
         format: input.format,
       })
@@ -172,6 +185,7 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
       status: readings.status,
       startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
+      finishedPrecision: readings.finishedPrecision,
       initialPage: readings.initialPage,
       rating: readings.rating,
       goalPagesPerDay: readings.goalPagesPerDay,
@@ -233,6 +247,7 @@ export function updateBook(
         status: input.status,
         startedOn: input.startedOn,
         finishedOn: input.finishedOn,
+        finishedPrecision: input.finishedPrecision,
         initialPage: input.initialPage,
         format: input.format,
       })
@@ -249,7 +264,10 @@ export function saveSynopsis(db: Database, bookId: number, synopsis: string | nu
     .run();
 }
 
-export type ReadingDates = Pick<BookInput, 'status' | 'startedOn' | 'finishedOn'>;
+export type ReadingDates = Pick<
+  BookInput,
+  'status' | 'startedOn' | 'finishedOn' | 'finishedPrecision'
+>;
 
 /**
  * Datas da leitura depois de trocar o status.
@@ -261,21 +279,23 @@ export function datesForStatus(
   current: ReadingDates,
   next: ReadingStatus,
   today = new Date(),
-): Pick<ReadingDates, 'startedOn' | 'finishedOn'> {
+): Omit<ReadingDates, 'status'> {
   const todayIso = toLocalDateString(today);
   switch (next) {
     case 'want_to_read':
-      return { startedOn: null, finishedOn: null };
+      return { startedOn: null, finishedOn: null, finishedPrecision: null };
     case 'reading':
       return {
         startedOn: current.startedOn ?? (current.status === 'want_to_read' ? todayIso : null),
         finishedOn: null,
+        finishedPrecision: null,
       };
     case 'read':
     case 'abandoned':
       return {
         startedOn: current.startedOn,
         finishedOn: current.status === 'reading' ? todayIso : current.finishedOn,
+        finishedPrecision: current.status === 'reading' ? null : current.finishedPrecision,
       };
   }
 }
@@ -311,7 +331,7 @@ export function setReadingGoal(
 /** Marca que o livro lido terminou hoje. */
 export function setFinishedToday(db: Database, readingId: number) {
   db.update(readings)
-    .set({ finishedOn: toLocalDateString(new Date()) })
+    .set({ finishedOn: toLocalDateString(new Date()), finishedPrecision: null })
     .where(and(eq(readings.id, readingId), eq(readings.status, 'read')))
     .run();
 }

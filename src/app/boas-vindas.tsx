@@ -24,7 +24,9 @@ export default function WelcomeScreen() {
       setError('A meta precisa ser de pelo menos 1 livro. Deixe em branco para pular.');
       return;
     }
-    if (booksTarget > 0) saveGoal(db, { ...yearPeriod(year), booksTarget, pagesTarget: null });
+    if (booksTarget > 0) {
+      saveGoal(db, { ...yearPeriod(year), title: null, booksTarget, pagesTarget: null });
+    }
     finishWelcome(
       withBook ? { pathname: '/livro/buscar', params: { status: 'reading' } } : undefined,
     );

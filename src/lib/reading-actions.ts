@@ -3,7 +3,7 @@
  * e no menu de ações rápidas da Estante.
  */
 import { datesForStatus, type ReadingDates } from '@/db/books';
-import { formatDateBr } from '@/db/dates';
+import { formatDateBr, formatPartialDate } from '@/db/dates';
 import { STATUS_OPTIONS } from '@/db/labels';
 import type { ReadingStatus } from '@/db/schema';
 
@@ -20,7 +20,7 @@ export function statusChangeWarning(
     lost.push(`início (${formatDateBr(reading.startedOn)})`);
   }
   if (reading.finishedOn && !dates.finishedOn) {
-    lost.push(`término (${formatDateBr(reading.finishedOn)})`);
+    lost.push(`término (${formatPartialDate(reading.finishedOn, reading.finishedPrecision)})`);
   }
   if (lost.length === 0) return null;
 

@@ -110,7 +110,11 @@ export function registerSession(db: Database, input: SessionInput) {
     if (input.finished) {
       const days = [input.day, ...existing.map(sessionDay)].sort();
       tx.update(readings)
-        .set({ status: 'read', finishedOn: days[days.length - 1] })
+        .set({
+          status: 'read',
+          finishedOn: days[days.length - 1],
+          finishedPrecision: null,
+        })
         .where(eq(readings.id, input.readingId))
         .run();
     }

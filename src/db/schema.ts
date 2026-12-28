@@ -28,6 +28,10 @@ export type NoteKind = (typeof NOTE_KINDS)[number];
 export const SESSION_LOCATIONS = ['home', 'commute', 'work', 'other'] as const;
 export type SessionLocation = (typeof SESSION_LOCATIONS)[number];
 
+/** Datas de que a pessoa só lembra o mês ou o ano. */
+export const DATE_PRECISIONS = ['month', 'year'] as const;
+export type DatePrecision = (typeof DATE_PRECISIONS)[number];
+
 const createdAt = () =>
   text('created_at')
     .notNull()
@@ -64,6 +68,11 @@ export const readings = sqliteTable(
     startedOn: text('started_on'),
     /** Data em que terminou (AAAA-MM-DD). Conta como "lido no ano" por esta data. */
     finishedOn: text('finished_on'),
+    /**
+     * Preenchida quando só se sabe o mês ou o ano do término: aí `finishedOn` guarda
+     * o primeiro dia desse período. Nula se a data é exata (ou não existe).
+     */
+    finishedPrecision: text('finished_precision', { enum: DATE_PRECISIONS }),
     /** Nota de 1 a 5 */
     rating: integer('rating'),
     format: text('format', { enum: BOOK_FORMATS }),
@@ -121,6 +130,8 @@ export const goals = sqliteTable('goals', {
   startsOn: text('starts_on').notNull(),
   /** Último dia, incluído. Depois dele, a meta fica guardada como histórico. */
   endsOn: text('ends_on').notNull(),
+  /** Nome dado pela pessoa. Nulo: vale o automático (ver `goalTitle`). */
+  title: text('title'),
   booksTarget: integer('books_target').notNull(),
   pagesTarget: integer('pages_target'),
 });

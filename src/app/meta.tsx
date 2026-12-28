@@ -11,6 +11,7 @@ import type { Goal } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { onlyDigits } from '@/lib/format';
 import {
+  automaticTitle,
   formatPeriod,
   fullYear,
   monthsPeriod,
@@ -57,6 +58,7 @@ function formKind(goal: Goal, thisYear: number): PeriodKind {
 function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
   const thisYear = Number(today.slice(0, 4));
   const initialKind = goal ? formKind(goal, thisYear) : 'year';
+  const [title, setTitle] = useState(goal?.title ?? '');
   const [booksText, setBooksText] = useState(goal ? String(goal.booksTarget) : '');
   const [pagesText, setPagesText] = useState(goal?.pagesTarget ? String(goal.pagesTarget) : '');
   const [kind, setKind] = useState<PeriodKind>(initialKind);
@@ -111,12 +113,25 @@ function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
     }
     setErrors(found);
     if (!period || Object.values(found).some(Boolean)) return;
-    saveGoal(db, { ...period, booksTarget, pagesTarget }, goal?.id);
+    saveGoal(
+      db,
+      { ...period, title: title.trim() || null, booksTarget, pagesTarget },
+      goal?.id,
+    );
     close();
   };
 
   return (
     <FormScreen>
+      <TextField
+        label="Título (opcional)"
+        icon="flag-outline"
+        value={title}
+        onChangeText={setTitle}
+        placeholder={period ? automaticTitle(period) : 'Ler em fevereiro'}
+        autoCapitalize="sentences"
+        maxLength={40}
+      />
       <FieldGroup label="Período">
         <ChipGroup
           options={PERIOD_OPTIONS}
@@ -154,6 +169,7 @@ function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
             value={endText}
             onChange={setEndText}
             error={errors.end}
+            min={today}
           />
         </>
       ) : null}

@@ -16,6 +16,7 @@ import type { Database } from './client';
 import {
   BOOK_FORMATS,
   BOOK_SOURCES,
+  DATE_PRECISIONS,
   NOTE_KINDS,
   READING_STATUSES,
   SESSION_LOCATIONS,
@@ -72,6 +73,7 @@ const TABLES = {
       status: oneOf(READING_STATUSES),
       startedOn: textOrNull,
       finishedOn: textOrNull,
+      finishedPrecision: oneOf(DATE_PRECISIONS, true),
       rating: intOrNull,
       format: oneOf(BOOK_FORMATS, true),
       initialPage: intOrNull,
@@ -99,7 +101,14 @@ const TABLES = {
   goals: {
     table: goals,
     label: 'meta',
-    columns: { id: int, startsOn: text, endsOn: text, booksTarget: int, pagesTarget: intOrNull },
+    columns: {
+      id: int,
+      startsOn: text,
+      endsOn: text,
+      title: textOrNull,
+      booksTarget: int,
+      pagesTarget: intOrNull,
+    },
   },
   notes: {
     table: notes,

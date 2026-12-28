@@ -193,7 +193,13 @@ export function SessionForm({
         <ChipGroup options={DAY_OPTIONS} value={dayChoice} onChange={setDayChoice} />
       </FieldGroup>
       {dayChoice === 'other' ? (
-        <DateField label="Data da leitura" value={date} onChange={setDate} error={errors.date} />
+        <DateField
+          label="Data da leitura"
+          value={date}
+          onChange={setDate}
+          error={errors.date}
+          max={toLocalDateString(new Date())}
+        />
       ) : null}
       <FieldGroup label="Onde leu (opcional)">
         <ChipGroup

@@ -33,7 +33,7 @@ import {
   type ReadingDetails,
 } from '@/db/books';
 import { db } from '@/db/client';
-import { formatDateBr, toLocalDateString } from '@/db/dates';
+import { formatDateBr, formatPartialDate, toLocalDateString } from '@/db/dates';
 import { FORMAT_LABELS } from '@/db/labels';
 import { getBookNotes } from '@/db/notes';
 import type { Note } from '@/db/schema';
@@ -119,7 +119,11 @@ export default function BookScreen() {
         {book.status === 'read' || book.status === 'abandoned' ? (
           <DetailRow
             label={book.status === 'read' ? 'Terminou em' : 'Abandonou em'}
-            value={book.finishedOn ? formatDateBr(book.finishedOn) : 'Sem data'}
+            value={
+              book.finishedOn
+                ? formatPartialDate(book.finishedOn, book.finishedPrecision)
+                : 'Sem data'
+            }
           />
         ) : null}
         {book.status === 'read' ? (
@@ -139,7 +143,7 @@ export default function BookScreen() {
           <>
             <Description>
               Sem a data de término, o livro não entra na contagem de lidos do ano. Você pode
-              informá-la em Editar.
+              informar o dia, só o mês ou só o ano em Editar.
             </Description>
             <Button
               label="Terminei hoje"

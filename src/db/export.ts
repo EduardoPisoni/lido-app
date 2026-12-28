@@ -10,6 +10,9 @@ import { FORMAT_LABELS, LOCATION_OPTIONS, STATUS_OPTIONS } from './labels';
 import { toLocalDateString } from './dates';
 import { books, notes, readings, sessions, type BookFormat } from './schema';
 
+/** Quanto da data de término (AAAA-MM-DD) é conhecido. */
+const FINISHED_LENGTH = { day: 10, month: 7, year: 4 };
+
 export type CsvExport = { content: string; rowCount: number };
 
 /** Uma linha por sessão de leitura, da mais antiga para a mais recente. */
@@ -74,6 +77,7 @@ export function exportBooks(db: Database): CsvExport {
       status: readings.status,
       startedOn: readings.startedOn,
       finishedOn: readings.finishedOn,
+      finishedPrecision: readings.finishedPrecision,
       rating: readings.rating,
     })
     .from(readings)
@@ -103,7 +107,8 @@ export function exportBooks(db: Database): CsvExport {
         FORMAT_LABELS[r.format],
         STATUS_OPTIONS.find((s) => s.value === r.status)?.label ?? r.status,
         r.startedOn,
-        r.finishedOn,
+        // Data aproximada sai só com o que se sabe: "2023-05" ou "2023".
+        r.finishedOn?.slice(0, FINISHED_LENGTH[r.finishedPrecision ?? 'day']) ?? null,
         r.rating,
       ]),
     ),

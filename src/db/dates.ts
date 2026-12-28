@@ -1,6 +1,7 @@
 /**
- * Funções de data usadas no registro de sessões.
+ * Funções de data: conversões, máscaras de digitação e datas aproximadas.
  */
+import type { DatePrecision } from './schema';
 
 /** Fuso horário atual do aparelho (ex.: America/Sao_Paulo). */
 export function currentTimeZone(): string {
@@ -34,6 +35,39 @@ export function formatDateBr(isoDate: string): string {
 export function maskDateBr(input: string): string {
   const digits = input.replace(/\D/g, '').slice(0, 8);
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+}
+
+/** Mostra só o que se sabe da data: "14/05/2023", "05/2023" ou "2023". */
+export function formatPartialDate(isoDate: string, precision: DatePrecision | null): string {
+  const full = formatDateBr(isoDate);
+  if (precision === 'year') return full.slice(6);
+  return precision === 'month' ? full.slice(3) : full;
+}
+
+/** Como `maskDateBr`, para campos só de mês e ano ou só de ano. */
+export function maskPartialDate(input: string, precision: DatePrecision | null): string {
+  if (precision === null) return maskDateBr(input);
+  const digits = input.replace(/\D/g, '');
+  if (precision === 'year') return digits.slice(0, 4);
+  return [digits.slice(0, 2), digits.slice(2, 6)].filter(Boolean).join('/');
+}
+
+/**
+ * Lê o que `formatPartialDate` escreve. Sem o dia ou o mês, devolve o primeiro dia
+ * do período: "05/2023" vira 2023-05-01. Devolve null se a data não existir.
+ */
+export function parsePartialDate(input: string, precision: DatePrecision | null): string | null {
+  const prefix = precision === 'year' ? '01/01/' : precision === 'month' ? '01/' : '';
+  return parseDateBr(prefix + input.trim());
+}
+
+/** Último dia (AAAA-MM-DD) em que a data aproximada pode ter sido. */
+export function lastPossibleDay(isoDate: string, precision: DatePrecision | null): string {
+  if (precision === null) return isoDate;
+  const [year, month] = isoDate.split('-').map(Number);
+  return toLocalDateString(
+    precision === 'year' ? new Date(year, 11, 31) : new Date(year, month, 0),
+  );
 }
 
 /** Converte DD/MM/AAAA em AAAA-MM-DD. Devolve null se a data não existir. */

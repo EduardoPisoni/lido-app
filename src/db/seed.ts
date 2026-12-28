@@ -248,7 +248,11 @@ export function seedSampleData(db: Database, today = new Date()) {
         { ...yearPeriod(year - 1), booksTarget: 12 },
         { ...yearPeriod(year), booksTarget: 15, pagesTarget: 4000 },
         // Uma segunda meta em andamento, de três meses, desde o começo do mês.
-        { ...monthsPeriod(`${toLocalDateString(today).slice(0, 7)}-01`, 3), booksTarget: 4 },
+        {
+          ...monthsPeriod(`${toLocalDateString(today).slice(0, 7)}-01`, 3),
+          title: 'Três meses de leitura',
+          booksTarget: 4,
+        },
       ])
       .run();
   });
