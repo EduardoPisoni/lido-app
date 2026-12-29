@@ -53,12 +53,21 @@ export function resetWelcome() {
   setDone(false);
 }
 
+/**
+ * Devolve a tela escolhida e a esquece, para abrir uma vez só. Fica fora do hook
+ * porque, dentro dele, o React Compiler descarta a cópia e o app tentaria abrir
+ * `null`, o que o fecha.
+ */
+function takePendingRoute(): Href | null {
+  const next = pendingRoute;
+  pendingRoute = null;
+  return next;
+}
+
 /** Abre a tela escolhida nas boas-vindas. Fica nas abas, que só existem depois delas. */
 export function useWelcomeNextRoute() {
   useEffect(() => {
-    if (!pendingRoute) return;
-    const next = pendingRoute;
-    pendingRoute = null;
-    router.push(next);
+    const next = takePendingRoute();
+    if (next) router.push(next);
   }, []);
 }

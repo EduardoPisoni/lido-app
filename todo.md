@@ -3,9 +3,9 @@
 Em ordem de prioridade.
 
 ## 1. Crash nas boas-vindas
-- [ ] Adicionar um livro à estante pelas boas-vindas quebra o app e ele fecha sozinho
-  - Pegar o log do aparelho com `adb logcat` para achar a causa
-  - Suspeita, a confirmar: a navegação. A busca abre assim que as abas são montadas, e salvar chama `dismissTo('/estante')` (`src/app/livro/novo.tsx`)
+- [x] Adicionar um livro à estante pelas boas-vindas quebra o app e ele fecha sozinho
+  - Causa: o React Compiler fazia o app abrir uma tela nula ao tocar em "Buscar meu livro atual". Corrigido em `src/lib/welcome.ts`
+- [ ] Confirmar a correção no Android, com um build novo e o app recém-instalado
 
 ## 2. Meta do próximo ano
 - [ ] Adicionar a opção "Próximo ano" ao criar uma meta
