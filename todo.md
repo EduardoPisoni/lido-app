@@ -13,9 +13,10 @@ Em ordem de prioridade.
 - [x] Nas boas-vindas, sugerir a meta do próximo ano quando for dezembro
 
 ## 3. Lembrete de leitura
-- [ ] Agendei um horário, mas não notificou todas as vezes
-  - Reagendar a cada abertura do app: hoje só agenda ao ativar o lembrete (`src/lib/reminder.ts`)
-  - Se continuar falhando, investigar a economia de bateria e os alarmes exatos do Android (a permissão exige um build novo)
+- [x] Reagendar a cada abertura do app (`src/lib/reminder.ts`)
+  - O Android apaga os alarmes quando força a parada do app, e antes nada os recriava
+- [ ] Confirmar no Android, por alguns dias, que o lembrete chega todas as vezes
+  - Se ainda falhar ou atrasar, pedir a permissão de alarme exato (`SCHEDULE_EXACT_ALARM`, exige um build novo) e orientar a tirar o app da economia de bateria
 
 ## 4. Ajustes rápidos
 
@@ -49,11 +50,6 @@ Em ordem de prioridade.
 Fazer juntos, numa migração só, e incluir os campos novos no backup.
 
 - [ ] Salvar a propriedade do livro: do usuário, emprestado, de biblioteca ou outra
-  - Alinhar com "empréstimos", do `roadmap.md`
 - [ ] Escolher uma cor para a capa dos livros sem capa
   - Sugestão: um grupo pré-definido de cores
 - [ ] Criar os próprios locais de leitura, ex.: "na piscina", "na casa dos meus pais"
-
-## A decidir
-- [ ] Remover a retrospectiva de 2026?
-  - Sugestão: manter. Ela só aparece em dezembro e janeiro, e some para quem não tem dados do ano

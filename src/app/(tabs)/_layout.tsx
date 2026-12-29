@@ -8,7 +8,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { AppHeader } from '@/components/app-header';
 import { RegisterFab } from '@/components/register-fab';
 import { SwipeableTab } from '@/components/swipeable-tab';
-import { useReminderTap } from '@/lib/reminder';
+import { useReminderRefresh, useReminderTap } from '@/lib/reminder';
 import { useWelcomeNextRoute } from '@/lib/welcome';
 import { Fonts, useColors } from '@/theme';
 
@@ -39,6 +39,7 @@ export default function TabsLayout() {
     return () => clearTimeout(timer);
   }, []);
   useReminderTap();
+  useReminderRefresh();
   useWelcomeNextRoute();
 
   return (

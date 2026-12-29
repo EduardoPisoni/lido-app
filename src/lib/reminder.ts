@@ -38,24 +38,17 @@ export async function canNotify(): Promise<boolean> {
   return isAllowed(await Notifications.getPermissionsAsync());
 }
 
-/**
- * Agenda o lembrete para todos os dias no horário (HH:MM), no lugar do
- * anterior. Devolve false se a pessoa não permitir notificações.
- */
-export async function enableReminder(time: string): Promise<boolean> {
-  if (Platform.OS === 'android') {
-    // O Android só pergunta sobre a permissão depois que existe um canal.
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'Lembrete de leitura',
-      importance: AndroidImportance.DEFAULT,
-    });
-  }
-  if (!(await canNotify()) && !isAllowed(await Notifications.requestPermissionsAsync())) {
-    return false;
-  }
+async function createChannel() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: 'Lembrete de leitura',
+    importance: AndroidImportance.DEFAULT,
+  });
+}
 
+/** Agenda para todos os dias no horário (HH:MM). Com o mesmo id, substitui o anterior. */
+async function schedule(time: string) {
   const [hour, minute] = time.split(':').map(Number);
-  await Notifications.cancelScheduledNotificationAsync(REMINDER_ID);
   await Notifications.scheduleNotificationAsync({
     identifier: REMINDER_ID,
     content: {
@@ -70,6 +63,20 @@ export async function enableReminder(time: string): Promise<boolean> {
       channelId: CHANNEL_ID,
     },
   });
+}
+
+/**
+ * Liga o lembrete no horário (HH:MM), no lugar do anterior. Devolve false se a
+ * pessoa não permitir notificações.
+ */
+export async function enableReminder(time: string): Promise<boolean> {
+  // O Android só pergunta sobre a permissão depois que existe um canal.
+  await createChannel();
+  if (!(await canNotify()) && !isAllowed(await Notifications.requestPermissionsAsync())) {
+    return false;
+  }
+
+  await schedule(time);
   Storage.setItemSync(TIME_KEY, time);
   return true;
 }
@@ -77,6 +84,27 @@ export async function enableReminder(time: string): Promise<boolean> {
 export async function disableReminder() {
   await Notifications.cancelScheduledNotificationAsync(REMINDER_ID);
   Storage.removeItemSync(TIME_KEY);
+}
+
+/**
+ * Agenda de novo o lembrete ativo. O Android apaga os alarmes quando força a
+ * parada do app, e a lista de agendados do expo-notifications não mostra isso:
+ * por isso agenda sempre, sem conferir antes.
+ */
+async function refreshReminder() {
+  if (!getReminderTime()) return;
+  await createChannel();
+  // Lê de novo: a pessoa pode ter mudado ou desligado o lembrete enquanto isso.
+  const time = getReminderTime();
+  if (time) await schedule(time);
+}
+
+/** Refaz o agendamento do lembrete a cada abertura do app. */
+export function useReminderRefresh() {
+  useEffect(() => {
+    // Se falhar, a próxima abertura tenta de novo.
+    refreshReminder().catch(() => {});
+  }, []);
 }
 
 /** Abre "Registrar leitura" quando a pessoa toca no lembrete, com o app aberto ou fechado. */
