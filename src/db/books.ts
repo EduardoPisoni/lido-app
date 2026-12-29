@@ -13,7 +13,9 @@ import {
   sessions,
   type BookFormat,
   type BookSource,
+  type CoverColor,
   type DatePrecision,
+  type Ownership,
   type ReadingStatus,
 } from './schema';
 import type { BookGoal } from './stats-math';
@@ -31,6 +33,7 @@ export type ShelfItem = {
   finishedOn: string | null;
   finishedPrecision: DatePrecision | null;
   coverUrl: string | null;
+  coverColor: CoverColor | null;
   /** Nota de 1 a 5 */
   rating: number | null;
   /** Leituras deste livro, contando releituras */
@@ -57,6 +60,7 @@ export function getShelfItems(db: Database, status?: ReadingStatus): ShelfItem[]
       finishedOn: readings.finishedOn,
       finishedPrecision: readings.finishedPrecision,
       coverUrl: books.coverUrl,
+      coverColor: books.coverColor,
       rating: readings.rating,
       readingCount: sql<number>`(select count(*) from ${readings} as r where r.book_id = ${books.id})`,
     })
@@ -70,6 +74,9 @@ export type BookInput = {
   title: string;
   authors: string[];
   genres: string[];
+  ownership: Ownership | null;
+  /** Só aparece se não houver imagem de capa */
+  coverColor: CoverColor | null;
   totalPages: number | null;
   format: BookFormat;
   status: ReadingStatus;
@@ -102,6 +109,8 @@ export function createBook(db: Database, input: BookInput, origin: BookOrigin) {
         isbn: origin.isbn,
         coverUrl: catalog?.coverUrl,
         genres: input.genres,
+        ownership: input.ownership,
+        coverColor: input.coverColor,
         synopsis: catalog?.synopsis,
       })
       .returning({ id: books.id })
@@ -162,6 +171,7 @@ export type ReadingDetails = BookInput & {
   goalDays: number | null;
   goalUntil: string | null;
   coverUrl: string | null;
+  coverColor: CoverColor | null;
   currentPage: number;
   sessionCount: number;
   pagesRead: number;
@@ -172,6 +182,7 @@ export type ReadingDetails = BookInput & {
   /** Nula: ainda não foi procurada. Vazia: foi procurada e não existe. */
   synopsis: string | null;
   genres: string[];
+  ownership: Ownership | null;
   /** Leituras deste livro, contando releituras */
   readingCount: number;
   /** Quantas vezes foi lido até o fim */
@@ -202,7 +213,9 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
       externalId: books.externalId,
       synopsis: books.synopsis,
       genres: books.genres,
+      ownership: books.ownership,
       coverUrl: books.coverUrl,
+      coverColor: books.coverColor,
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
@@ -245,6 +258,8 @@ export function updateBook(
         title: input.title,
         authors: input.authors,
         genres: input.genres,
+        ownership: input.ownership,
+        coverColor: input.coverColor,
         totalPages: input.totalPages,
         defaultFormat: input.format,
       })

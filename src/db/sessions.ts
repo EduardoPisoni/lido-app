@@ -5,7 +5,8 @@ import { asc, desc, eq, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { currentTimeZone, utcOffsetMinutes } from './dates';
-import { books, readings, sessions, type BookFormat, type SessionLocation } from './schema';
+import type { Place } from './locations';
+import { books, locations, readings, sessions, type BookFormat } from './schema';
 import { findNeighbors, sessionDay, sessionStart, type ExistingSession } from './session-plan';
 
 export type ActiveReading = {
@@ -48,8 +49,11 @@ export function getReadingSessions(
       startPage: sessions.startPage,
       endPage: sessions.endPage,
       durationMin: sessions.durationMin,
+      location: sessions.location,
+      customLocation: locations.name,
     })
     .from(sessions)
+    .leftJoin(locations, eq(locations.id, sessions.locationId))
     .where(eq(sessions.readingId, readingId))
     .orderBy(asc(sessions.startedAt))
     .all();
@@ -65,7 +69,7 @@ export type SessionInput = {
   endPage: number | null;
   durationMin: number | null;
   /** Onde leu (opcional) */
-  location: SessionLocation | null;
+  place: Place;
   /** Marca o livro como lido */
   finished: boolean;
 };
@@ -86,7 +90,7 @@ export function registerSession(db: Database, input: SessionInput) {
         startPage: endPage === null ? null : (previous?.endPage ?? input.firstPage),
         endPage,
         durationMin: input.durationMin,
-        location: input.location,
+        ...input.place,
       })
       .run();
 

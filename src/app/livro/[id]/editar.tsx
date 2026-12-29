@@ -15,6 +15,8 @@ export default function EditBookScreen() {
   return (
     <BookForm
       book={book}
+      // Um livro importado do Goodreads tem endereço de capa, mas a imagem pode não existir.
+      asksCoverColor={!book.coverUrl || book.source === 'manual'}
       submitLabel="Salvar alterações"
       onSubmit={(input) => {
         updateBook(db, book, input);

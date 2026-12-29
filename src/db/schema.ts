@@ -1,10 +1,11 @@
 /**
  * Modelo de dados do Lido (SQLite local, via Drizzle ORM).
  *
- * São cinco tabelas:
+ * São seis tabelas:
  * - books:    o catálogo (um livro, com título, autores, total de páginas...).
  * - readings: uma passagem do usuário por um livro. Releitura = nova linha.
  * - sessions: cada vez que o usuário leu. É a fonte de quase todas as estatísticas.
+ * - locations: locais de leitura criados pela pessoa.
  * - goals:    metas gerais de leitura, cada uma com um período.
  * - notes:    anotações e citações de um livro (valem para todas as leituras dele).
  *
@@ -18,6 +19,23 @@ export type BookFormat = (typeof BOOK_FORMATS)[number];
 
 export const BOOK_SOURCES = ['google', 'openlibrary', 'manual'] as const;
 export type BookSource = (typeof BOOK_SOURCES)[number];
+
+/** De quem é o livro. */
+export const OWNERSHIPS = ['owned', 'borrowed', 'library', 'other'] as const;
+export type Ownership = (typeof OWNERSHIPS)[number];
+
+/** Cores de capa para livros sem imagem (ver `COVER_COLORS`, no tema). */
+export const COVER_COLOR_KEYS = [
+  'teal',
+  'blue',
+  'purple',
+  'pink',
+  'red',
+  'orange',
+  'yellow',
+  'gray',
+] as const;
+export type CoverColor = (typeof COVER_COLOR_KEYS)[number];
 
 export const READING_STATUSES = ['want_to_read', 'reading', 'read', 'abandoned'] as const;
 export type ReadingStatus = (typeof READING_STATUSES)[number];
@@ -53,6 +71,10 @@ export const books = sqliteTable('books', {
   externalId: text('external_id'),
   /** Sinopse. Nula: ainda não foi procurada. Vazia: foi procurada e não existe. */
   synopsis: text('synopsis'),
+  /** De quem é o livro (opcional) */
+  ownership: text('ownership', { enum: OWNERSHIPS }),
+  /** Cor da capa quando não há imagem (opcional) */
+  coverColor: text('cover_color', { enum: COVER_COLOR_KEYS }),
   createdAt: createdAt(),
 });
 
@@ -95,6 +117,13 @@ export const readings = sqliteTable(
   ],
 );
 
+/** Locais de leitura criados pela pessoa ("Na piscina"). Os fixos são `SESSION_LOCATIONS`. */
+export const locations = sqliteTable('locations', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  createdAt: createdAt(),
+});
+
 export const sessions = sqliteTable(
   'sessions',
   {
@@ -117,7 +146,10 @@ export const sessions = sqliteTable(
     endPage: integer('end_page'),
     /** Duração em minutos. Opcional. */
     durationMin: integer('duration_min'),
+    /** Onde leu, se foi num dos locais fixos */
     location: text('location', { enum: SESSION_LOCATIONS }),
+    /** Onde leu, se foi num local criado pela pessoa. Nunca junto com `location`. */
+    locationId: integer('location_id').references(() => locations.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [

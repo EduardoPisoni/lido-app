@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { CoverColorField } from '@/components/cover-color-field';
 import { DateField, FieldGroup, FormScreen, dateError } from '@/components/form';
 import { GenreField } from '@/components/genre-field';
 import { Button, ChipGroup, Description, TextField } from '@/components/ui';
@@ -12,7 +13,7 @@ import {
   parsePartialDate,
   toLocalDateString,
 } from '@/db/dates';
-import { FORMAT_LABELS, STATUS_OPTIONS } from '@/db/labels';
+import { FORMAT_LABELS, OWNERSHIP_OPTIONS, STATUS_OPTIONS } from '@/db/labels';
 import {
   BOOK_FORMATS,
   type BookFormat,
@@ -73,6 +74,8 @@ type BookFormProps = {
   prefill?: Pick<BookInput, 'title' | 'authors' | 'genres' | 'totalPages'>;
   /** Status marcado ao abrir o cadastro. */
   initialStatus?: ReadingStatus;
+  /** Se o livro pode ficar sem imagem de capa, e aí a cor aparece. */
+  asksCoverColor: boolean;
   submitLabel: string;
   onSubmit: (input: BookInput) => void;
 };
@@ -82,6 +85,7 @@ export function BookForm({
   book,
   prefill,
   initialStatus = 'want_to_read',
+  asksCoverColor,
   submitLabel,
   onSubmit,
 }: BookFormProps) {
@@ -92,6 +96,8 @@ export function BookForm({
   const [authors, setAuthors] = useState(initial?.authors.join(', ') ?? '');
   const [genres, setGenres] = useState(() => genreLabels(initial?.genres ?? []));
   const [typedGenre, setTypedGenre] = useState('');
+  const [ownership, setOwnership] = useState(book?.ownership ?? null);
+  const [coverColor, setCoverColor] = useState(book?.coverColor ?? null);
   const [pages, setPages] = useState(initial?.totalPages ? String(initial.totalPages) : '');
   const [format, setFormat] = useState<BookFormat>(book?.format ?? 'physical');
   const [status, setStatus] = useState<ReadingStatus>(book?.status ?? initialStatus);
@@ -195,6 +201,8 @@ export function BookForm({
         .filter(Boolean),
       // Inclui o gênero escrito que ficou sem tocar em adicionar.
       genres: toggleGenre(genres, typedGenre, true),
+      ownership,
+      coverColor,
       totalPages,
       format,
       status,
@@ -296,7 +304,16 @@ export function BookForm({
           ) : null}
         </>
       ) : null}
-      {/* No fim, para a lista não ficar entre os campos que importam para registrar a leitura. */}
+      {/* No fim, para não ficar entre os campos que importam para registrar a leitura. */}
+      <FieldGroup label="De quem é (opcional)">
+        <ChipGroup
+          options={OWNERSHIP_OPTIONS}
+          value={ownership}
+          // Tocar de novo na opção marcada desmarca.
+          onChange={(next) => setOwnership(next === ownership ? null : next)}
+        />
+      </FieldGroup>
+      {asksCoverColor ? <CoverColorField value={coverColor} onChange={setCoverColor} /> : null}
       <GenreField
         value={genres}
         onChange={setGenres}

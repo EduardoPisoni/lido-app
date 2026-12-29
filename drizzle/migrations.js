@@ -9,6 +9,7 @@ import m0004 from './0004_goal_periods.sql';
 import m0005 from './0005_reading_initial_page.sql';
 import m0006 from './0006_finish_precision_goal_title.sql';
 import m0007 from './0007_reading_goal_until.sql';
+import m0008 from './0008_ownership_cover_color_locations.sql';
 
   export default {
     journal,
@@ -20,7 +21,8 @@ m0003,
 m0004,
 m0005,
 m0006,
-m0007
+m0007,
+m0008
     }
   }
   

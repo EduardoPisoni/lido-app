@@ -12,7 +12,7 @@ O Lido (`com.eduardopisoni.lido`) é um aplicativo de controle de leitura desenv
 
 ## Dados salvos no celular
 
-O Lido guarda no aparelho o que você registra: livros, leituras, sessões (datas, páginas, minutos e, se você informar, onde leu), notas, anotações, citações, metas e o horário do lembrete. "Onde leu" é uma opção que você escolhe; o aplicativo não acessa a localização do celular.
+O Lido guarda no aparelho o que você registra: livros, leituras, sessões (datas, páginas, minutos e, se você informar, onde leu), notas, anotações, citações, metas e o horário do lembrete. "Onde leu" é uma opção que você escolhe ou um local que você mesmo escreve; o aplicativo não acessa a localização do celular.
 
 ## Dados enviados pela internet
 

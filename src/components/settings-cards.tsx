@@ -2,9 +2,9 @@
  * Cartões da tela Ajustes.
  */
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Linking } from 'react-native';
+import { Alert, AppState, Linking, StyleSheet, View } from 'react-native';
 
-import { Accordion, Button, Text, TextField } from '@/components/ui';
+import { Accordion, Button, IconButton, Text, TextField } from '@/components/ui';
 import { db } from '@/db/client';
 import {
   BackupError,
@@ -18,7 +18,9 @@ import { formatDateBr, toLocalDateString } from '@/db/dates';
 import { exportBooks, exportNotes, exportSessions, type CsvExport } from '@/db/export';
 import { importBooks, planImport, type ImportPlan } from '@/db/import';
 import { STATUS_OPTIONS } from '@/db/labels';
+import { deleteLocation, getCustomLocations, type CustomLocation } from '@/db/locations';
 import type { ReadingStatus } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import {
   formatBooks,
   formatNumber,
@@ -28,6 +30,7 @@ import {
 import { ImportError, parseGoodreadsCsv } from '@/lib/goodreads';
 import { canNotify, disableReminder, enableReminder, getReminderTime } from '@/lib/reminder';
 import { pickTextFile, shareBackupFile, shareCsv } from '@/lib/share-file';
+import { Spacing } from '@/theme';
 
 /** Notificação diária para lembrar de ler. */
 export function ReminderCard() {
@@ -127,6 +130,44 @@ export function ReminderCard() {
           disabled={busy}
         />
       ) : null}
+    </Accordion>
+  );
+}
+
+/** Locais de leitura criados pela pessoa, para excluir. Só aparece se houver algum. */
+export function LocationsCard() {
+  const locations = useDbQuery((db) => getCustomLocations(db));
+  if (locations.length === 0) return null;
+
+  const confirmDelete = ({ id, name, sessionCount }: CustomLocation) =>
+    Alert.alert(
+      `Excluir o local "${name}"?`,
+      sessionCount === 0
+        ? 'Nenhuma leitura foi registrada nele.'
+        : sessionCount === 1
+          ? 'A leitura registrada nele continua, mas sem o local.'
+          : `As ${formatNumber(sessionCount)} leituras registradas nele continuam, mas sem o local.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Excluir', style: 'destructive', onPress: () => deleteLocation(db, id) },
+      ],
+    );
+
+  return (
+    <Accordion
+      title="Locais de leitura"
+      summary="Os que você criou ao registrar uma leitura.">
+      {locations.map((location) => (
+        <View key={location.id} style={styles.location}>
+          <Text style={styles.locationName}>{location.name}</Text>
+          <IconButton
+            small
+            icon="trash-outline"
+            label={`Excluir ${location.name}`}
+            onPress={() => confirmDelete(location)}
+          />
+        </View>
+      ))}
     </Accordion>
   );
 }
@@ -372,3 +413,8 @@ export function ExportCard() {
     </Accordion>
   );
 }
+
+const styles = StyleSheet.create({
+  location: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 44 },
+  locationName: { flex: 1 },
+});

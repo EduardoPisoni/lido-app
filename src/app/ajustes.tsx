@@ -1,7 +1,13 @@
 import { Alert, Linking } from 'react-native';
 
 import { FormScreen } from '@/components/form';
-import { BackupCard, ExportCard, ImportCard, ReminderCard } from '@/components/settings-cards';
+import {
+  BackupCard,
+  ExportCard,
+  ImportCard,
+  LocationsCard,
+  ReminderCard,
+} from '@/components/settings-cards';
 import { Accordion, Button, Text } from '@/components/ui';
 import { db } from '@/db/client';
 import { clearAllData, seedSampleData } from '@/db/seed';
@@ -43,6 +49,7 @@ export default function SettingsScreen() {
   return (
     <FormScreen>
       <ReminderCard />
+      <LocationsCard />
       <BackupCard />
       <ImportCard />
       <ExportCard />

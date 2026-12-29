@@ -49,7 +49,7 @@ Em ordem de prioridade.
 ## 7. Itens que mudam o banco
 Fazer juntos, numa migração só, e incluir os campos novos no backup.
 
-- [ ] Salvar a propriedade do livro: do usuário, emprestado, de biblioteca ou outra
-- [ ] Escolher uma cor para a capa dos livros sem capa
+- [x] Salvar a propriedade do livro: do usuário, emprestado, de biblioteca ou outra
+- [x] Escolher uma cor para a capa dos livros sem capa
   - Sugestão: um grupo pré-definido de cores
-- [ ] Criar os próprios locais de leitura, ex.: "na piscina", "na casa dos meus pais"
+- [x] Criar os próprios locais de leitura, ex.: "na piscina", "na casa dos meus pais"

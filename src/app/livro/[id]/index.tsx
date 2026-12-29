@@ -34,9 +34,9 @@ import {
 } from '@/db/books';
 import { db } from '@/db/client';
 import { formatDateBr, formatPartialDate, toLocalDateString } from '@/db/dates';
-import { FORMAT_LABELS } from '@/db/labels';
+import { FORMAT_LABELS, LOCATION_OPTIONS, OWNERSHIP_OPTIONS } from '@/db/labels';
 import { getBookNotes } from '@/db/notes';
-import type { Note } from '@/db/schema';
+import type { CoverColor, Note } from '@/db/schema';
 import { sessionDay, type ExistingSession } from '@/db/session-plan';
 import { deleteSession, getReadingSessions } from '@/db/sessions';
 import { getRecentPace } from '@/db/stats';
@@ -46,6 +46,7 @@ import { formatAverage, formatMinutes, formatNumber } from '@/lib/format';
 import { genreLabel } from '@/lib/genres';
 import { deleteConfirmation, statusChangeWarning } from '@/lib/reading-actions';
 import { Radius, Spacing, useColors } from '@/theme';
+import { COVER_COLORS } from '@/theme/cover-colors';
 
 /** Sombra leve no texto sobre a capa, para ele não se perder nas partes claras. */
 const textShadow = {
@@ -73,6 +74,7 @@ export default function BookScreen() {
         title={book.title}
         authors={book.authors}
         coverUrl={book.coverUrl}
+        coverColor={book.coverColor}
         progress={coverProgress(book)}
       />
 
@@ -108,6 +110,12 @@ export default function BookScreen() {
           <DetailRow
             label="Gêneros"
             value={[...new Set(book.genres.map(genreLabel))].join(', ')}
+          />
+        ) : null}
+        {book.ownership ? (
+          <DetailRow
+            label="Propriedade"
+            value={OWNERSHIP_OPTIONS.find((o) => o.value === book.ownership)?.label ?? ''}
           />
         ) : null}
         {book.timesRead > 1 ? (
@@ -252,16 +260,21 @@ function BookHero({
   title,
   authors,
   coverUrl,
+  coverColor,
   progress,
 }: {
   title: string;
   authors: string[];
   coverUrl: string | null;
+  coverColor: CoverColor | null;
   progress: number | undefined;
 }) {
   const colors = useColors();
   return (
-    <View style={[styles.hero, { backgroundColor: colors.primary }]}>
+    <View style={[
+        styles.hero,
+        { backgroundColor: coverColor ? COVER_COLORS[coverColor].hex : colors.primary },
+      ]}>
       {coverUrl ? (
         <Image
           source={coverUrl}
@@ -274,7 +287,7 @@ function BookHero({
         />
       ) : null}
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
-      <BookCover url={coverUrl} size="large" progress={progress} />
+      <BookCover url={coverUrl} color={coverColor} size="large" progress={progress} />
       <View accessibilityRole="header" style={styles.heroText}>
         <Text variant="title" style={styles.heroTitle}>
           {title}
@@ -432,6 +445,9 @@ function describeSession(session: ExistingSession): string {
     details.push(`da página ${session.startPage ?? 0} à ${session.endPage}`);
   }
   if (session.durationMin) details.push(formatMinutes(session.durationMin));
+  const place =
+    session.customLocation ?? LOCATION_OPTIONS.find((l) => l.value === session.location)?.label;
+  if (place) details.push(place);
   return details.join(' · ');
 }
 

@@ -10,8 +10,11 @@ import type { Session } from './schema';
 
 export type ExistingSession = Pick<
   Session,
-  'id' | 'startedAt' | 'utcOffsetMin' | 'startPage' | 'endPage' | 'durationMin'
->;
+  'id' | 'startedAt' | 'utcOffsetMin' | 'startPage' | 'endPage' | 'durationMin' | 'location'
+> & {
+  /** Nome do local criado pela pessoa, se foi num deles */
+  customLocation: string | null;
+};
 
 /** Dia local (AAAA-MM-DD) em que a sessão aconteceu. */
 export function sessionDay(session: Pick<Session, 'startedAt' | 'utcOffsetMin'>): string {

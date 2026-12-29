@@ -10,7 +10,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import type { Database } from './client';
 import { toLocalDateString } from './dates';
-import { books, readings, sessions, type BookFormat } from './schema';
+import { books, readings, sessions, type BookFormat, type CoverColor } from './schema';
 import {
   RECENT_DAYS,
   daysBefore,
@@ -325,6 +325,7 @@ export type CurrentReading = {
   title: string;
   authors: string[];
   coverUrl: string | null;
+  coverColor: CoverColor | null;
   format: BookFormat;
   totalPages: number | null;
   currentPage: number;
@@ -353,6 +354,7 @@ export function getCurrentReadings(db: Database, today = new Date()): CurrentRea
       title: books.title,
       authors: books.authors,
       coverUrl: books.coverUrl,
+      coverColor: books.coverColor,
       format: sql<BookFormat>`coalesce(${readings.format}, ${books.defaultFormat})`,
       totalPages: books.totalPages,
       currentPage: sql<number>`coalesce((select max(${sessions.endPage}) ${ofReading}), ${readings.initialPage}, 0)`,

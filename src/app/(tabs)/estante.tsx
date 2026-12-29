@@ -280,7 +280,7 @@ function BookCard({ item, onLongPress }: { item: ShelfItem; onLongPress: () => v
       {...bookPressProps(item, onLongPress)}
       style={({ pressed }) => pressed && { opacity: 0.8 }}>
       <Card style={styles.book}>
-        <BookCover url={item.coverUrl} progress={coverProgress(item)} />
+        <BookCover url={item.coverUrl} color={item.coverColor} progress={coverProgress(item)} />
         <View style={styles.bookText}>
           <Text variant="heading">{item.title}</Text>
           {item.authors.length > 0 ? (
@@ -321,7 +321,7 @@ function GridBook({
       style={({ pressed }) => [{ width, gap: Spacing.xs }, pressed && { opacity: 0.8 }]}>
       {/* Recorta o triângulo do status no arredondamento da capa. */}
       <View style={styles.coverClip}>
-        <BookCover url={item.coverUrl} width={width} progress={coverProgress(item)} />
+        <BookCover url={item.coverUrl} color={item.coverColor} width={width} progress={coverProgress(item)} />
         <StatusBadge status={item.status} variant="corner" />
       </View>
       <ShelfMeter item={item} />

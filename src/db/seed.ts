@@ -14,6 +14,7 @@ import { currentTimeZone, toLocalDateString, utcOffsetMinutes } from './dates';
 import {
   books,
   goals,
+  locations,
   notes,
   readings,
   sessions,
@@ -91,6 +92,7 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 export function deleteAllRows(tx: Transaction) {
   tx.delete(notes).run();
   tx.delete(sessions).run();
+  tx.delete(locations).run();
   tx.delete(readings).run();
   tx.delete(goals).run();
   tx.delete(books).run();

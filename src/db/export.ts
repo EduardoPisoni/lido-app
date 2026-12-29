@@ -6,9 +6,9 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { toCsv } from '@/lib/csv';
 
 import type { Database } from './client';
-import { FORMAT_LABELS, LOCATION_OPTIONS, STATUS_OPTIONS } from './labels';
+import { FORMAT_LABELS, LOCATION_OPTIONS, OWNERSHIP_OPTIONS, STATUS_OPTIONS } from './labels';
 import { toLocalDateString } from './dates';
-import { books, notes, readings, sessions, type BookFormat } from './schema';
+import { books, locations, notes, readings, sessions, type BookFormat } from './schema';
 
 /** Quanto da data de término (AAAA-MM-DD) é conhecido. */
 const FINISHED_LENGTH = { day: 10, month: 7, year: 4 };
@@ -29,10 +29,12 @@ export function exportSessions(db: Database): CsvExport {
       endPage: sessions.endPage,
       durationMin: sessions.durationMin,
       location: sessions.location,
+      customLocation: locations.name,
     })
     .from(sessions)
     .innerJoin(readings, eq(readings.id, sessions.readingId))
     .innerJoin(books, eq(books.id, readings.bookId))
+    .leftJoin(locations, eq(locations.id, sessions.locationId))
     .orderBy(asc(sessions.startedAt))
     .all();
 
@@ -59,7 +61,9 @@ export function exportSessions(db: Database): CsvExport {
         r.endPage,
         r.endPage === null ? null : r.endPage - (r.startPage ?? 0),
         r.durationMin,
-        LOCATION_OPTIONS.find((l) => l.value === r.location)?.label ?? null,
+        r.customLocation ??
+          LOCATION_OPTIONS.find((l) => l.value === r.location)?.label ??
+          null,
       ]),
     ),
   };
@@ -79,6 +83,7 @@ export function exportBooks(db: Database): CsvExport {
       finishedOn: readings.finishedOn,
       finishedPrecision: readings.finishedPrecision,
       rating: readings.rating,
+      ownership: books.ownership,
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))
@@ -98,6 +103,7 @@ export function exportBooks(db: Database): CsvExport {
         'Começou em',
         'Terminou em',
         'Nota',
+        'Propriedade',
       ],
       rows.map((r) => [
         r.title,
@@ -110,6 +116,7 @@ export function exportBooks(db: Database): CsvExport {
         // Data aproximada sai só com o que se sabe: "2023-05" ou "2023".
         r.finishedOn?.slice(0, FINISHED_LENGTH[r.finishedPrecision ?? 'day']) ?? null,
         r.rating,
+        OWNERSHIP_OPTIONS.find((o) => o.value === r.ownership)?.label ?? null,
       ]),
     ),
   };

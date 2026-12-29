@@ -137,7 +137,7 @@ export function BookGoalSummary({
       onPress={() => router.push({ pathname: '/livro/[id]', params: { id: book.readingId } })}
       style={({ pressed }) => pressed && { opacity: 0.8 }}>
       <Card style={styles.summary}>
-        <BookCover url={book.coverUrl} progress={coverProgress(book)} />
+        <BookCover url={book.coverUrl} color={book.coverColor} progress={coverProgress(book)} />
         <View style={styles.summaryText}>
           <Text variant="heading">{book.title}</Text>
           {todayTarget !== null ? <TodayGoal pagesToday={pagesToday} target={todayTarget} /> : null}

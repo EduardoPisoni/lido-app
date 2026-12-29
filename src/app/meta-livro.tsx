@@ -47,7 +47,7 @@ export default function PickGoalBookScreen() {
           }
           style={({ pressed }) => pressed && { opacity: 0.8 }}>
           <Card style={styles.book}>
-            <BookCover url={item.coverUrl} progress={coverProgress(item)} />
+            <BookCover url={item.coverUrl} color={item.coverColor} progress={coverProgress(item)} />
             <View style={styles.text}>
               <Text variant="bodyStrong">{item.title}</Text>
               {item.authors.length > 0 ? (

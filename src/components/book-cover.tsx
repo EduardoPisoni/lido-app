@@ -2,7 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
+import type { CoverColor } from '@/db/schema';
 import { Radius, useColors } from '@/theme';
+import { COVER_COLORS } from '@/theme/cover-colors';
 
 const SIZES = {
   small: { width: 48, height: 72 },
@@ -53,17 +55,20 @@ export function grayscaleStyle(
 
 /**
  * Capa do livro, com um ícone no lugar enquanto carrega ou quando não há capa.
+ * `color` pinta o fundo desse ícone, para os livros sem imagem.
  * `width` substitui o tamanho padrão (a altura segue a proporção 2:3).
  * `progress` (0 a 1) é o quanto já foi lido: a cor sobe de baixo para cima, como
  * um copo enchendo, e o que falta ler fica em preto e branco (só no Android).
  */
 export function BookCover({
   url,
+  color = null,
   size = 'small',
   width,
   progress,
 }: {
   url: string | null;
+  color?: CoverColor | null;
   size?: keyof typeof SIZES;
   width?: number;
   progress?: number;
@@ -77,8 +82,12 @@ export function BookCover({
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.frame, dimensions, { backgroundColor: colors.border }]}>
-      <Ionicons name="book-outline" size={dimensions.width / 2} color={colors.textSecondary} />
+      style={[styles.frame, dimensions, { backgroundColor: color ? COVER_COLORS[color].hex : colors.border }]}>
+      <Ionicons
+        name="book-outline"
+        size={dimensions.width / 2}
+        color={color ? '#FFFFFF' : colors.textSecondary}
+      />
       {url ? (
         <Image
           source={url}

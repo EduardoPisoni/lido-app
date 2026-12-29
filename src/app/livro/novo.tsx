@@ -23,6 +23,7 @@ export default function NewBookScreen() {
     <BookForm
       prefill={catalog ?? { title: params.titulo ?? '', authors: [], genres: [], totalPages: null }}
       initialStatus={READING_STATUSES.find((s) => s === params.status)}
+      asksCoverColor={!catalog?.coverUrl}
       submitLabel="Salvar livro"
       onSubmit={(input) => {
         createBook(db, input, catalog ?? { source: 'manual', isbn: params.isbn ?? null });

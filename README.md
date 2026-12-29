@@ -144,12 +144,13 @@ src/
     (tabs)/            As quatro abas: Hoje, Estante, Estatísticas e Metas (em andamento, próximas e encerradas)
   components/          Componentes visuais (botão, cartão, textos...)
   db/
-    schema.ts          Modelo de dados: books, readings, sessions, goals
+    schema.ts          Modelo de dados: books, readings, sessions, goals, locations
     client.ts          Conexão com o SQLite
     provider.tsx       Aplica as migrações e cria os dados de exemplo
     seed.ts            Gerador dos dados de exemplo
     books.ts           Estante: lista, detalhes, cadastro, edição e exclusão
     sessions.ts        Registro de sessões de leitura
+    locations.ts       Locais de leitura criados pelo usuário
     session-plan.ts    Regras de página e horário de uma sessão nova
     stats.ts           Consultas de estatística
     goals.ts           Metas gerais, em andamento e encerradas
@@ -169,10 +170,11 @@ drizzle/               Migrações do banco (geradas automaticamente)
 
 | Tabela     | O que guarda                                                                                         |
 | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `books`    | O catálogo: título, autores, ISBN, total de páginas, capa, gêneros, sinopse, formato e origem dos dados |
+| `books`    | O catálogo: título, autores, ISBN, total de páginas, capa, gêneros, sinopse, formato, propriedade, cor da capa e origem dos dados |
 | `readings` | Cada passagem por um livro: status (quero ler, lendo, lido, abandonado), datas de início e fim, nota |
 | `sessions` | Cada vez que você leu: horário, fuso, página inicial e final, minutos (opcional) e local             |
 | `goals`    | Metas de livros (e de páginas, opcional) de um período; as encerradas ficam como histórico           |
+| `locations` | Locais de leitura criados pelo usuário, como "na piscina"                                            |
 
 Um livro conta como "lido no ano" pela data em que foi terminado. Releitura é uma nova linha em `readings`, então conta de novo. O horário de cada sessão é guardado em UTC junto com o fuso, para que uma leitura às 23h não caia no dia seguinte nas estatísticas.
 

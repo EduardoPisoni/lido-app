@@ -16,19 +16,22 @@ import type { Database } from './client';
 import {
   BOOK_FORMATS,
   BOOK_SOURCES,
+  COVER_COLOR_KEYS,
   DATE_PRECISIONS,
   NOTE_KINDS,
+  OWNERSHIPS,
   READING_STATUSES,
   SESSION_LOCATIONS,
   books,
   goals,
+  locations,
   notes,
   readings,
   sessions,
 } from './schema';
 import { deleteAllRows } from './seed';
 
-export const BACKUP_FORMAT_VERSION = 2;
+export const BACKUP_FORMAT_VERSION = 3;
 const BACKUP_APP = 'lido';
 
 /** Tipo de cada coluna, para conferir o arquivo antes de tocar no banco. */
@@ -61,6 +64,8 @@ const TABLES = {
       source: oneOf(BOOK_SOURCES),
       externalId: textOrNull,
       synopsis: textOrNull,
+      ownership: oneOf(OWNERSHIPS, true),
+      coverColor: oneOf(COVER_COLOR_KEYS, true),
       createdAt: text,
     },
   },
@@ -83,6 +88,11 @@ const TABLES = {
       createdAt: text,
     },
   },
+  locations: {
+    table: locations,
+    label: 'local',
+    columns: { id: int, name: text, createdAt: text },
+  },
   sessions: {
     table: sessions,
     label: 'sessão',
@@ -96,6 +106,7 @@ const TABLES = {
       endPage: intOrNull,
       durationMin: intOrNull,
       location: oneOf(SESSION_LOCATIONS, true),
+      locationId: intOrNull,
       createdAt: text,
     },
   },
@@ -194,7 +205,8 @@ export function parseBackup(content: string): Backup {
 
   const tables = {} as Backup['tables'];
   for (const name of TABLE_NAMES) {
-    const rows = data.tables[name];
+    // Os locais criados pela pessoa existem desde a versão 3.
+    const rows = name === 'locations' && version < 3 ? [] : data.tables[name];
     if (!Array.isArray(rows)) throw new BackupError('O arquivo de backup está incompleto.');
     const { columns, label } = TABLES[name];
     tables[name] = rows.map((row, index) => {

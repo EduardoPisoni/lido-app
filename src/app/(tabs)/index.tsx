@@ -138,7 +138,12 @@ function CurrentBook({ reading }: { reading: CurrentReading }) {
         router.push({ pathname: '/livro/[id]', params: { id: reading.readingId } })
       }
       style={({ pressed }) => [styles.book, pressed && { opacity: 0.8 }]}>
-      <BookCover url={reading.coverUrl} size="large" progress={pageProgress(reading)} />
+      <BookCover
+        url={reading.coverUrl}
+        color={reading.coverColor}
+        size="large"
+        progress={pageProgress(reading)}
+      />
       <View style={styles.bookText}>
         <Text variant="heading">{reading.title}</Text>
         {reading.authors.length > 0 ? (
@@ -249,7 +254,12 @@ function ReadingPicker({
                   styles.pickerItem,
                   { borderColor: selected ? colors.primary : 'transparent' },
                 ]}>
-                <BookCover url={r.coverUrl} width={44} progress={pageProgress(r)} />
+                <BookCover
+                  url={r.coverUrl}
+                  color={r.coverColor}
+                  width={44}
+                  progress={pageProgress(r)}
+                />
               </Pressable>
             );
           })}

@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
 import { DateField, FieldGroup, dateError } from '@/components/form';
+import { LocationField, NO_PLACE } from '@/components/location-field';
 import { Button, Card, ChipGroup, IconButton, Text, TextField } from '@/components/ui';
+import { db } from '@/db/client';
 import { parseDateBr, toLocalDateString } from '@/db/dates';
-import { LOCATION_OPTIONS } from '@/db/labels';
-import type { SessionLocation } from '@/db/schema';
+import { findOrCreateLocation } from '@/db/locations';
 import { findNeighbors } from '@/db/session-plan';
 import { getReadingSessions, type ActiveReading, type SessionInput } from '@/db/sessions';
 import { useDbQuery } from '@/db/use-db-query';
@@ -61,7 +62,8 @@ export function SessionForm({
   const [minutes, setMinutes] = useState(() =>
     timer.started ? String(timerMinutes(timer.elapsedMs)) : '',
   );
-  const [location, setLocation] = useState<SessionLocation | null>(null);
+  const [place, setPlace] = useState(NO_PLACE);
+  const [newPlace, setNewPlace] = useState('');
   const [finished, setFinished] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -138,11 +140,13 @@ export function SessionForm({
     setErrors(found);
     if (!day || Object.values(found).some(Boolean)) return;
 
+    // Um local escrito que ficou sem tocar em adicionar também vale.
+    const finalPlace = findOrCreateLocation(db, newPlace) ?? place;
     // Evita registrar duas vezes com um toque repetido enquanto o modal fecha.
     setSubmitted(true);
     // O tempo do cronômetro foi usado nesta sessão.
     resetTimer();
-    onSubmit({ readingId, day, firstPage: from, endPage: to, durationMin, location, finished });
+    onSubmit({ readingId, day, firstPage: from, endPage: to, durationMin, place: finalPlace, finished });
   };
 
   return (
@@ -201,14 +205,12 @@ export function SessionForm({
           max={toLocalDateString(new Date())}
         />
       ) : null}
-      <FieldGroup label="Onde leu (opcional)">
-        <ChipGroup
-          options={LOCATION_OPTIONS}
-          value={location}
-          // Tocar de novo no lugar marcado desmarca.
-          onChange={(next) => setLocation(next === location ? null : next)}
-        />
-      </FieldGroup>
+      <LocationField
+        value={place}
+        onChange={setPlace}
+        typed={newPlace}
+        onChangeTyped={setNewPlace}
+      />
       <View style={styles.switchRow}>
         <Text>Terminei o livro</Text>
         <Switch
