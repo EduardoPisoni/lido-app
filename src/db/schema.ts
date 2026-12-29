@@ -85,6 +85,8 @@ export const readings = sqliteTable(
     goalPagesPerDay: integer('goal_pages_per_day'),
     /** Meta desta leitura: em quantos dias ler, contando o dia em que começou (opcional) */
     goalDays: integer('goal_days'),
+    /** Meta desta leitura: ler até este dia (AAAA-MM-DD), incluído. Nunca junto com `goalDays`. */
+    goalUntil: text('goal_until'),
     createdAt: createdAt(),
   },
   (t) => [

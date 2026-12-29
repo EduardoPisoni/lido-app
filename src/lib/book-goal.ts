@@ -12,6 +12,17 @@ export function readingStartDay(book: ReadingDetails, sessions: ExistingSession[
   return book.startedOn ?? (sessions.length > 0 ? sessionDay(sessions[0]) : null);
 }
 
+/** A meta que vale para o livro, ou `null` se não há nenhuma. */
+export function activeBookGoal(book: ReadingDetails): BookGoal | null {
+  const goal = {
+    // Um livro que virou audiobook depois não tem como cumprir uma meta em páginas.
+    pagesPerDay: book.format === 'audiobook' ? null : book.goalPagesPerDay,
+    days: book.goalDays,
+    until: book.goalUntil,
+  };
+  return goal.pagesPerDay === null && goal.days === null && goal.until === null ? null : goal;
+}
+
 /** Situação de hoje da meta `goal` neste livro, com o que já foi lido. */
 export function planBookGoal(goal: BookGoal, book: ReadingDetails, sessions: ExistingSession[]) {
   const today = toLocalDateString(new Date());

@@ -89,7 +89,7 @@ Quem instala o app e ainda não tem dados vê uma tela de boas-vindas que pede a
 
 ## Metas, lembrete e exportação
 
-Na aba **Metas**, você cria metas de livros e, se quiser, de páginas, para o ano, por alguns meses ou entre duas datas. Pode haver várias ao mesmo tempo, e as encerradas ficam como histórico. O progresso também aparece em Hoje e em Estatísticas.
+Na aba **Metas**, você cria metas de livros e, se quiser, de páginas, para o ano, por alguns meses ou entre duas datas. Pode haver várias ao mesmo tempo, e as encerradas ficam como histórico. Ali também dá para criar a meta de um livro: páginas por dia, um prazo em dias ou ler até uma data. O progresso também aparece em Hoje e em Estatísticas.
 
 Em **Ajustes**:
 

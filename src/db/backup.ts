@@ -79,6 +79,7 @@ const TABLES = {
       initialPage: intOrNull,
       goalPagesPerDay: intOrNull,
       goalDays: intOrNull,
+      goalUntil: textOrNull,
       createdAt: text,
     },
   },

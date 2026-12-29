@@ -1,7 +1,7 @@
 /**
  * Livros da estante: listagem, detalhes, cadastro, edição e exclusão.
  */
-import { and, eq, isNotNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 
 import type { CatalogBook } from '@/lib/book-search';
 
@@ -16,6 +16,7 @@ import {
   type DatePrecision,
   type ReadingStatus,
 } from './schema';
+import type { BookGoal } from './stats-math';
 
 export type ShelfItem = {
   readingId: number;
@@ -159,6 +160,7 @@ export type ReadingDetails = BookInput & {
   /** Meta desta leitura (ver `bookGoalPlan`); null sem meta */
   goalPagesPerDay: number | null;
   goalDays: number | null;
+  goalUntil: string | null;
   coverUrl: string | null;
   currentPage: number;
   sessionCount: number;
@@ -194,6 +196,7 @@ export function getReadingDetails(db: Database, readingId: number): ReadingDetai
       rating: readings.rating,
       goalPagesPerDay: readings.goalPagesPerDay,
       goalDays: readings.goalDays,
+      goalUntil: readings.goalUntil,
       isbn: books.isbn,
       source: books.source,
       externalId: books.externalId,
@@ -261,6 +264,26 @@ export function updateBook(
   });
 }
 
+/** Livros em leitura ou na fila que têm meta. Os em leitura vêm antes. */
+export function getReadingsWithGoal(db: Database): ReadingDetails[] {
+  return db
+    .select({ id: readings.id })
+    .from(readings)
+    .where(
+      and(
+        inArray(readings.status, ['reading', 'want_to_read']),
+        or(
+          isNotNull(readings.goalPagesPerDay),
+          isNotNull(readings.goalDays),
+          isNotNull(readings.goalUntil),
+        ),
+      ),
+    )
+    .orderBy(sql`${readings.status} = 'want_to_read'`, desc(readings.id))
+    .all()
+    .flatMap(({ id }) => getReadingDetails(db, id) ?? []);
+}
+
 /** Guarda a sinopse encontrada; `null` marca que foi procurada e não existe. */
 export function saveSynopsis(db: Database, bookId: number, synopsis: string | null) {
   db.update(books)
@@ -321,14 +344,14 @@ export function setRating(db: Database, readingId: number, rating: number | null
   db.update(readings).set({ rating }).where(eq(readings.id, readingId)).run();
 }
 
-/** Meta da leitura: páginas por dia, dias para ler ou os dois. Tudo `null` tira a meta. */
+/** Meta da leitura: páginas por dia e um prazo, em dias ou até uma data. Tudo `null` tira a meta. */
 export function setReadingGoal(
   db: Database,
   readingId: number,
-  goal: { pagesPerDay: number | null; days: number | null },
+  goal: BookGoal,
 ) {
   db.update(readings)
-    .set({ goalPagesPerDay: goal.pagesPerDay, goalDays: goal.days })
+    .set({ goalPagesPerDay: goal.pagesPerDay, goalDays: goal.days, goalUntil: goal.until })
     .where(eq(readings.id, readingId))
     .run();
 }

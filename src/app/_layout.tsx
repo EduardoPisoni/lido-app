@@ -66,6 +66,10 @@ function AppStack() {
         <Stack.Screen name="livro/[id]/index" options={{ title: 'Livro' }} />
         <Stack.Screen name="ajustes" options={{ title: 'Ajustes' }} />
         <Stack.Screen name="meta" options={{ presentation: 'modal', title: 'Meta de leitura' }} />
+        <Stack.Screen
+          name="meta-livro"
+          options={{ presentation: 'modal', title: 'Meta de um livro' }}
+        />
         <Stack.Screen name="citacoes" options={{ title: 'Citações' }} />
         <Stack.Screen name="resumo" options={{ title: 'Resumo do ano' }} />
         <Stack.Screen

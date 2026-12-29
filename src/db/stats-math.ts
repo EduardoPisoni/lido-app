@@ -113,24 +113,37 @@ export function recentPagesPerDay(
   return pagesRead / days;
 }
 
-export type BookGoal = { pagesPerDay: number | null; days: number | null };
+export type BookGoal = {
+  pagesPerDay: number | null;
+  /** Prazo em dias, contado do começo da leitura */
+  days: number | null;
+  /** Prazo numa data (AAAA-MM-DD), incluída. Usa-se este ou `days`, nunca os dois. */
+  until: string | null;
+};
 
 export type BookGoalPlan = {
   /** Páginas por dia: as da meta ou, só com prazo, as necessárias para cumpri-lo */
   pagesPerDay: number | null;
-  /** Dias: os da meta ou, só com páginas por dia, os que faltam para terminar */
+  /**
+   * Dias: os da meta, os que restam até a data ou, só com páginas por dia, os que
+   * faltam para terminar. `null` com a data vencida.
+   */
   days: number | null;
   /** Páginas para ler hoje. `null` antes de começar ou sem como calcular. */
   todayTarget: number | null;
   /** Páginas por dia que o prazo exige a partir de hoje. `null` sem prazo ou com ele vencido. */
   requiredPerDay: number | null;
-  /** Prazo em andamento. `null` sem meta de dias ou antes de começar. */
-  deadline: { day: string; dayNumber: number; late: boolean } | null;
+  /**
+   * Prazo em andamento. `null` sem prazo ou, com o prazo em dias, antes de começar.
+   * `dayNumber` só existe no prazo em dias.
+   */
+  deadline: { day: string; dayNumber: number | null; late: boolean } | null;
 };
 
 /**
  * Situação da meta de um livro. O prazo conta do dia em que a leitura começou,
- * que é o dia 1; `startDay` nulo quer dizer que ela ainda não começou.
+ * que é o dia 1; `startDay` nulo quer dizer que ela ainda não começou. Um prazo
+ * numa data não depende do começo.
  *
  * O que falta é medido no começo do dia, sem as páginas de hoje: assim a meta de
  * hoje não diminui à medida que a pessoa lê.
@@ -155,7 +168,12 @@ export function bookGoalPlan(
         : totalPages;
 
   const dayNumber = started ? Math.max(1, daysInclusive(startDay, today)) : 1;
-  const daysLeft = goal.days === null ? null : goal.days - dayNumber + 1;
+  const daysLeft =
+    goal.until !== null
+      ? daysInclusive(today, goal.until)
+      : goal.days !== null
+        ? goal.days - dayNumber + 1
+        : null;
   const requiredPerDay =
     remaining === null || daysLeft === null || daysLeft < 1
       ? null
@@ -163,10 +181,14 @@ export function bookGoalPlan(
 
   const pagesPerDay = goal.pagesPerDay ?? requiredPerDay;
   const days =
-    goal.days ??
-    (remaining === null || goal.pagesPerDay === null
-      ? null
-      : Math.ceil(remaining / goal.pagesPerDay));
+    goal.until !== null
+      ? daysLeft !== null && daysLeft >= 1
+        ? daysLeft
+        : null
+      : (goal.days ??
+        (remaining === null || goal.pagesPerDay === null
+          ? null
+          : Math.ceil(remaining / goal.pagesPerDay)));
   const todayTarget =
     !started || pagesPerDay === null ? null : Math.min(pagesPerDay, remaining ?? pagesPerDay);
 
@@ -176,9 +198,11 @@ export function bookGoalPlan(
     todayTarget: todayTarget === 0 ? null : todayTarget,
     requiredPerDay,
     deadline:
-      started && goal.days !== null && daysLeft !== null
-        ? { day: daysBefore(startDay, 1 - goal.days), dayNumber, late: daysLeft < 1 }
-        : null,
+      goal.until !== null && daysLeft !== null
+        ? { day: goal.until, dayNumber: null, late: daysLeft < 1 }
+        : started && goal.days !== null && daysLeft !== null
+          ? { day: daysBefore(startDay, 1 - goal.days), dayNumber, late: daysLeft < 1 }
+          : null,
   };
 }
 

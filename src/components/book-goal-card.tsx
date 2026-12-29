@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { BookCover, coverProgress } from '@/components/book-cover';
 import { Button, Card, Description, ProgressBar, StatValue, Text } from '@/components/ui';
 import type { ReadingDetails } from '@/db/books';
 import { formatDateBr } from '@/db/dates';
 import type { ExistingSession } from '@/db/session-plan';
-import { planBookGoal } from '@/lib/book-goal';
+import type { BookGoalPlan } from '@/db/stats-math';
+import { activeBookGoal, planBookGoal } from '@/lib/book-goal';
 import { formatNumber, formatPages } from '@/lib/format';
 import { Spacing } from '@/theme';
 
@@ -17,27 +19,26 @@ export function BookGoalCard({
   book: ReadingDetails;
   sessions: ExistingSession[];
 }) {
-  // Um livro que virou audiobook depois não tem como cumprir uma meta em páginas.
-  const pagesGoal = book.format === 'audiobook' ? null : book.goalPagesPerDay;
-  const hasGoal = pagesGoal !== null || book.goalDays !== null;
+  const goal = activeBookGoal(book);
   const openForm = () =>
     router.push({ pathname: '/livro/[id]/meta', params: { id: book.readingId } });
 
-  if (!hasGoal) {
+  if (!goal) {
     return (
       <Card>
         <Text variant="heading">Meta de leitura</Text>
         <Text color="textSecondary">
           {book.format === 'audiobook'
-            ? 'Defina em quantos dias quer terminar este livro.'
-            : 'Defina quantas páginas quer ler por dia ou em quantos dias quer terminar este livro.'}
+            ? 'Defina em quantos dias ou até quando quer terminar este livro.'
+            : 'Defina quantas páginas quer ler por dia ou até quando quer terminar este livro.'}
         </Text>
         <Button label="Definir meta" variant="secondary" icon="flag-outline" onPress={openForm} />
       </Card>
     );
   }
 
-  const plan = planBookGoal({ pagesPerDay: pagesGoal, days: book.goalDays }, book, sessions);
+  const pagesGoal = goal.pagesPerDay;
+  const plan = planBookGoal(goal, book, sessions);
   const { deadline, todayTarget, requiredPerDay, pagesToday } = plan;
   // O "~" marca o que foi calculado a partir da meta, e não definido pela pessoa.
   const approx = (value: number, set: boolean) => `${set ? '' : '~'}${formatNumber(value)}`;
@@ -50,9 +51,15 @@ export function BookGoalCard({
       <View style={styles.values}>
         {plan.days !== null ? (
           <View accessible style={styles.value}>
-            <StatValue value={approx(plan.days, book.goalDays !== null)} icon="calendar-outline" />
+            <StatValue value={approx(plan.days, goal.days !== null || goal.until !== null)} icon="calendar-outline" />
             <Text variant="caption" color="textSecondary">
-              {plan.days === 1 ? 'dia para ler' : 'dias para ler'}
+              {goal.until !== null
+                ? plan.days === 1
+                  ? 'dia restante'
+                  : 'dias restantes'
+                : plan.days === 1
+                  ? 'dia para ler'
+                  : 'dias para ler'}
             </Text>
           </View>
         ) : null}
@@ -72,9 +79,9 @@ export function BookGoalCard({
 
       {deadline ? (
         <Text color="textSecondary">
-          {deadline.late
-            ? `O prazo terminou em ${formatDateBr(deadline.day)}. Você pode definir outro em Editar meta.`
-            : `Dia ${formatNumber(deadline.dayNumber)} de ${formatNumber(book.goalDays!)}, até ${formatDateBr(deadline.day)}.`}
+          {`${deadlineText(deadline, goal.days)}${
+            deadline.late ? ' Você pode definir outro em Editar meta.' : ''
+          }`}
         </Text>
       ) : null}
       {paceTooSlow ? (
@@ -83,11 +90,65 @@ export function BookGoalCard({
         </Text>
       ) : null}
       {book.status === 'want_to_read' ? (
-        <Description>A meta começa a contar quando você começar a ler.</Description>
+        <Description>
+          {goal.until === null
+            ? 'A meta começa a contar quando você começar a ler.'
+            : 'O prazo já está valendo. As páginas por dia supõem que você comece hoje.'}
+        </Description>
       ) : null}
 
       <Button label="Editar meta" variant="secondary" icon="flag-outline" onPress={openForm} />
     </Card>
+  );
+}
+
+function deadlineText(deadline: NonNullable<BookGoalPlan['deadline']>, days: number | null) {
+  const day = formatDateBr(deadline.day);
+  if (deadline.late) return `O prazo terminou em ${day}.`;
+  if (deadline.dayNumber === null || days === null) return `Até ${day}.`;
+  return `Dia ${formatNumber(deadline.dayNumber)} de ${formatNumber(days)}, até ${day}.`;
+}
+
+/** A meta de um livro em poucas linhas, na aba Metas. Tocar abre a página do livro. */
+export function BookGoalSummary({
+  book,
+  sessions,
+}: {
+  book: ReadingDetails;
+  sessions: ExistingSession[];
+}) {
+  const goal = activeBookGoal(book);
+  if (!goal) return null;
+  const { deadline, pagesPerDay, todayTarget, pagesToday } = planBookGoal(goal, book, sessions);
+  const waiting = book.status === 'want_to_read';
+  const details = [
+    // Em leitura, a barra de hoje já diz as páginas.
+    pagesPerDay !== null && todayTarget === null ? `${formatPages(pagesPerDay)} por dia.` : null,
+    deadline
+      ? deadlineText(deadline, goal.days)
+      : goal.days !== null
+        ? `${formatNumber(goal.days)} ${goal.days === 1 ? 'dia' : 'dias'} para ler.`
+        : null,
+    waiting ? 'Ainda não começou.' : null,
+  ].filter(Boolean);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/livro/[id]', params: { id: book.readingId } })}
+      style={({ pressed }) => pressed && { opacity: 0.8 }}>
+      <Card style={styles.summary}>
+        <BookCover url={book.coverUrl} progress={coverProgress(book)} />
+        <View style={styles.summaryText}>
+          <Text variant="heading">{book.title}</Text>
+          {todayTarget !== null ? <TodayGoal pagesToday={pagesToday} target={todayTarget} /> : null}
+          {details.length > 0 ? (
+            <Text variant="caption" color="textSecondary">
+              {details.join(' ')}
+            </Text>
+          ) : null}
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 
@@ -116,4 +177,6 @@ const styles = StyleSheet.create({
   values: { flexDirection: 'row', gap: Spacing.md },
   value: { flex: 1, gap: Spacing.xs },
   today: { gap: Spacing.xs },
+  summary: { flexDirection: 'row', gap: Spacing.md },
+  summaryText: { flex: 1, gap: Spacing.sm },
 });

@@ -164,7 +164,11 @@ function CurrentBook({ reading }: { reading: CurrentReading }) {
 function CurrentGoal({ reading }: { reading: CurrentReading }) {
   const audiobook = reading.format === 'audiobook';
   const { todayTarget } = bookGoalPlan(
-    { pagesPerDay: audiobook ? null : reading.goalPagesPerDay, days: reading.goalDays },
+    {
+      pagesPerDay: audiobook ? null : reading.goalPagesPerDay,
+      days: reading.goalDays,
+      until: reading.goalUntil,
+    },
     {
       totalPages: audiobook ? null : reading.totalPages,
       currentPage: reading.currentPage,

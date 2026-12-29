@@ -339,6 +339,7 @@ export type CurrentReading = {
   /** Meta desta leitura (ver `bookGoalPlan`); null sem meta */
   goalPagesPerDay: number | null;
   goalDays: number | null;
+  goalUntil: string | null;
 };
 
 /** Livros "lendo", começando pelo que tem a sessão mais recente. */
@@ -361,6 +362,7 @@ export function getCurrentReadings(db: Database, today = new Date()): CurrentRea
       pagesToday: sql<number>`(select coalesce(sum(${pagesInSession}), 0) ${ofReading} and date(${localStart}) = ${toLocalDateString(today)})`,
       goalPagesPerDay: readings.goalPagesPerDay,
       goalDays: readings.goalDays,
+      goalUntil: readings.goalUntil,
     })
     .from(readings)
     .innerJoin(books, eq(books.id, readings.bookId))

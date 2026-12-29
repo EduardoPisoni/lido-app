@@ -42,9 +42,9 @@ Em ordem de prioridade.
   - Não esconder os parecidos: o livro certo pode estar com outro título, como numa tradução
 
 ## 6. Meta de um livro pela página Metas
-- [ ] Criar a meta de um livro específico em Metas, e não só na tela do livro
+- [x] Criar a meta de um livro específico em Metas, e não só na tela do livro
   - A tela da meta já existe; falta escolher o livro
-- [ ] Aceitar "ler até a data X", além de páginas por dia e dias para ler
+- [x] Aceitar "ler até a data X", além de páginas por dia e dias para ler
 
 ## 7. Itens que mudam o banco
 Fazer juntos, numa migração só, e incluir os campos novos no backup.
