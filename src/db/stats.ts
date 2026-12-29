@@ -151,6 +151,23 @@ export function getFinishedGenres(db: Database, year: number): string[][] {
     .map((r) => r.genres);
 }
 
+/** Autores de cada livro terminado no ano (uma lista por leitura terminada). */
+export function getFinishedAuthors(db: Database, year: number): string[][] {
+  return db
+    .select({ authors: books.authors })
+    .from(readings)
+    .innerJoin(books, eq(books.id, readings.bookId))
+    .where(
+      and(
+        eq(readings.status, 'read'),
+        sql`substr(${readings.finishedOn}, 1, 4) = ${String(year)}`,
+      ),
+    )
+    .orderBy(readings.finishedOn, readings.id)
+    .all()
+    .map((r) => r.authors);
+}
+
 /**
  * Todas as leituras terminadas ou abandonadas, de todos os anos, com a página
  * em que pararam. Base da estatística de abandono.

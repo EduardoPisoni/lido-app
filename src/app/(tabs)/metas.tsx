@@ -14,7 +14,7 @@ export default function GoalsScreen() {
   const ended = useDbQuery((db) => getEndedGoals(db, today));
 
   return (
-    <Screen title="Metas" subtitle="Quanto você quer ler e em quanto tempo">
+    <Screen title="Metas">
       <Button label="Nova meta" icon="add" onPress={() => router.push('/meta')} />
 
       <Text variant="heading" accessibilityRole="header">

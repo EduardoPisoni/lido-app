@@ -102,6 +102,11 @@ export function YearReviewCard({
       label: 'Gênero mais lido',
       value: review.topGenre,
     },
+    review.topAuthor && {
+      icon: 'person-outline' as const,
+      label: 'Autor mais lido',
+      value: review.topAuthor,
+    },
     goalHighlight(review.goals),
   ].filter((item) => !!item);
 

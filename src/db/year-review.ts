@@ -10,8 +10,8 @@ import type { Database } from './client';
 import { toLocalDateString } from './dates';
 import { getGoalsInYear, type GoalProgress } from './goals';
 import { books, readings } from './schema';
-import { getDailyReading, getFinishedGenres, getYearSummary } from './stats';
-import { longestStreak, sumByMonth, topGenres, type Metric } from './stats-math';
+import { getDailyReading, getFinishedAuthors, getFinishedGenres, getYearSummary } from './stats';
+import { longestStreak, sumByMonth, topAuthors, topGenres, type Metric } from './stats-math';
 
 export type YearReview = {
   year: number;
@@ -24,6 +24,8 @@ export type YearReview = {
   /** Maior sequência de dias seguidos dentro do ano */
   longestStreak: number;
   topGenre: string | null;
+  /** Só com dois livros ou mais: com um de cada autor, não há um mais lido */
+  topAuthor: string | null;
   /** O de maior nota entre os terminados no ano; no empate, o terminado por último */
   favorite: { title: string; authors: string[]; rating: number } | null;
   /** Capas dos livros terminados no ano, do último para o primeiro */
@@ -74,6 +76,8 @@ export function getYearReview(
     .all()
     .map((r) => r.url);
 
+  const [author] = topAuthors(getFinishedAuthors(db, year), 1);
+
   return {
     year,
     booksRead: summary.booksRead,
@@ -83,6 +87,7 @@ export function getYearReview(
     bestMonth,
     longestStreak: longestStreak(daily.map((d) => d.day))?.length ?? 0,
     topGenre: topGenres(getFinishedGenres(db, year), genreLabel, 1)[0]?.genre ?? null,
+    topAuthor: author && author.count > 1 ? author.author : null,
     favorite: favorite ?? null,
     covers,
     goals: getGoalsInYear(db, year).filter(

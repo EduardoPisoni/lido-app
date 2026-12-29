@@ -21,17 +21,17 @@ Em ordem de prioridade.
 ## 4. Ajustes rápidos
 
 ### Estante
-- [ ] Exibir em grade por padrão
-- [ ] Mostrar as estrelas dos livros lidos no local onde hoje fica a barra de progresso
-- [ ] Ordenar livros por quantidade de estrelas
+- [x] Exibir em grade por padrão
+- [x] Mostrar as estrelas dos livros lidos no local onde hoje fica a barra de progresso
+- [x] Ordenar livros por quantidade de estrelas
 
 ### Estatísticas
-- [ ] Mostrar o autor mais lido e incluir na retrospectiva
-- [ ] Deixar mais claro o texto da comparação entre anos
+- [x] Mostrar o autor mais lido e incluir na retrospectiva
+- [x] Deixar mais claro o texto da comparação entre anos
   - Manter o cálculo atual, de 01/01 até o mesmo dia nos dois anos. Comparar com o ano anterior fechado mostraria queda quase o ano todo
 
 ### Todas as páginas
-- [ ] Remover os subtítulos das abas, que repetem o conteúdo da página
+- [x] Remover os subtítulos das abas, que repetem o conteúdo da página
   - Em Estatísticas, manter o ano visível: com um só ano de dados, ele só aparece no subtítulo
 
 ## 5. Cadastro e busca de livros

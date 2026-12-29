@@ -4,11 +4,12 @@
  */
 import type { ShelfItem } from '@/db/books';
 
-export const SHELF_SORTS = ['recent', 'title', 'author'] as const;
+export const SHELF_SORTS = ['recent', 'rating', 'title', 'author'] as const;
 export type ShelfSort = (typeof SHELF_SORTS)[number];
 
 export const SORT_LABELS: Record<ShelfSort, string> = {
   recent: 'Mais recentes',
+  rating: 'Mais estrelas',
   title: 'Título (A–Z)',
   author: 'Autor (A–Z)',
 };
@@ -39,14 +40,17 @@ function activityDate(item: ShelfItem): string {
   return (finished ? item.finishedOn : item.startedOn) ?? '';
 }
 
+const byRecent = (a: ShelfItem, b: ShelfItem) =>
+  activityDate(b).localeCompare(activityDate(a)) || b.readingId - a.readingId;
+
 export function sortShelf(items: ShelfItem[], sort: ShelfSort): ShelfItem[] {
   const sorted = [...items];
   switch (sort) {
     case 'recent':
-      return sorted.sort(
-        (a, b) =>
-          activityDate(b).localeCompare(activityDate(a)) || b.readingId - a.readingId,
-      );
+      return sorted.sort(byRecent);
+    case 'rating':
+      // Livros sem nota vão para o fim. No empate, os mais recentes primeiro.
+      return sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || byRecent(a, b));
     case 'title':
       return sorted.sort((a, b) => collator.compare(a.title, b.title));
     case 'author':

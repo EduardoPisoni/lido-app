@@ -13,6 +13,7 @@ import {
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { BookCover, coverProgress, coverShowsProgress } from '@/components/book-cover';
 import { Select } from '@/components/select';
+import { Stars } from '@/components/star-rating';
 import { STATUS_ICONS, StatusBadge, statusLabel } from '@/components/status-badge';
 import {
   Button,
@@ -65,7 +66,7 @@ export default function ShelfScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const [status, setStatus] = useState<ShelfFilter>('all');
   const [query, setQuery] = useState('');
-  const [layout, setLayout] = useStoredChoice<ShelfLayout>('lido.shelfLayout', LAYOUTS, 'list');
+  const [layout, setLayout] = useStoredChoice<ShelfLayout>('lido.shelfLayout', LAYOUTS, 'grid');
   const [sort, setSort] = useStoredChoice<ShelfSort>('lido.shelfSort', SHELF_SORTS, 'recent');
   const [sortOpen, setSortOpen] = useState(false);
   const [selected, setSelected] = useState<ShelfItem | null>(null);
@@ -139,7 +140,7 @@ export default function ShelfScreen() {
         keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View style={styles.header}>
-            <ScreenHeader title="Estante" subtitle="Seus livros por status" />
+            <ScreenHeader title="Estante" />
             <Button
               label="Adicionar livro"
               icon="add"
@@ -262,6 +263,13 @@ function showsProgressBar(item: ShelfItem): boolean {
   return coverProgress(item) !== undefined && !coverShowsProgress(item.coverUrl);
 }
 
+/** Abaixo da capa ou do status: as estrelas dos lidos com nota ou o progresso dos que estão em leitura. */
+function ShelfMeter({ item }: { item: ShelfItem }) {
+  if (item.status === 'read' && item.rating) return <Stars value={item.rating} />;
+  if (!showsProgressBar(item)) return null;
+  return <ProgressBar still value={item.currentPage / item.totalPages!} />;
+}
+
 /**
  * O selo do status aparece sempre, mesmo filtrando por um status só: assim a
  * capa e o card ficam iguais em todas as abas e o status continua visível.
@@ -279,7 +287,7 @@ function BookCard({ item, onLongPress }: { item: ShelfItem; onLongPress: () => v
             <Text color="textSecondary">{item.authors.join(', ')}</Text>
           ) : null}
           <StatusBadge status={item.status} />
-          {showsProgressBar(item) ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
+          <ShelfMeter item={item} />
           <BookDetails item={item} />
         </View>
       </Card>
@@ -306,6 +314,7 @@ function GridBook({
         authors,
         statusLabel(item.status),
         progress !== undefined && `${Math.round(progress * 100)}% lido`,
+        item.status === 'read' && item.rating && `nota ${item.rating} de 5`,
       ]
         .filter(Boolean)
         .join(', ')}
@@ -315,7 +324,7 @@ function GridBook({
         <BookCover url={item.coverUrl} width={width} progress={coverProgress(item)} />
         <StatusBadge status={item.status} variant="corner" />
       </View>
-      {showsProgressBar(item) ? <ProgressBar still value={item.currentPage / item.totalPages!} /> : null}
+      <ShelfMeter item={item} />
       <Text variant="caption" numberOfLines={2} style={styles.gridTitle}>
         {item.title}
       </Text>

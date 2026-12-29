@@ -30,6 +30,8 @@ export type ShelfItem = {
   finishedOn: string | null;
   finishedPrecision: DatePrecision | null;
   coverUrl: string | null;
+  /** Nota de 1 a 5 */
+  rating: number | null;
   /** Leituras deste livro, contando releituras */
   readingCount: number;
 };
@@ -54,6 +56,7 @@ export function getShelfItems(db: Database, status?: ReadingStatus): ShelfItem[]
       finishedOn: readings.finishedOn,
       finishedPrecision: readings.finishedPrecision,
       coverUrl: books.coverUrl,
+      rating: readings.rating,
       readingCount: sql<number>`(select count(*) from ${readings} as r where r.book_id = ${books.id})`,
     })
     .from(readings)

@@ -25,6 +25,7 @@ import {
   getCurrentStreak,
   getDailyReading,
   getEndedReadings,
+  getFinishedAuthors,
   getFinishedSpans,
   getGenreSessions,
   getFinishedByMonth,
@@ -43,7 +44,9 @@ import {
   readingPace,
   sumByMonth,
   sumByWeekday,
+  topAuthors,
   topGenres,
+  type AuthorCount,
   type GenreCount,
   type GenrePace,
   type Metric,
@@ -108,6 +111,7 @@ export default function StatsScreen() {
       : null,
   );
   const genres = useDbQuery((db) => topGenres(getFinishedGenres(db, year), genreLabel));
+  const authors = useDbQuery((db) => topAuthors(getFinishedAuthors(db, year)));
   const pace = readingPace(summary);
   // Texto e cor da comparação de cada quadro: verde em alta, vermelho em queda.
   const versus = (now: number, before: number | undefined) =>
@@ -143,7 +147,7 @@ export default function StatsScreen() {
   }));
 
   return (
-    <Screen title="Estatísticas" subtitle={`Seu ano de leitura em ${year}`}>
+    <Screen title={`Estatísticas de ${year}`}>
       {years.length > 1 ? (
         <ChipGroup
           options={years.map((y) => ({ value: String(y), label: String(y) }))}
@@ -181,8 +185,8 @@ export default function StatsScreen() {
       {previous ? (
         <Description>
           {year === currentYear
-            ? `Comparado com ${previousYear} até ${formatDateBr(previousUntil)}, o mesmo trecho do ano.`
-            : `Comparado com o ano de ${previousYear} inteiro.`}
+            ? `Comparação de 01/01 a ${today.slice(8)}/${today.slice(5, 7)} em cada ano: ${year} e ${previousYear}.`
+            : `Comparação entre os anos completos: ${year} e ${previousYear}.`}
         </Description>
       ) : null}
 
@@ -214,6 +218,8 @@ export default function StatsScreen() {
       ) : null}
 
       {genres.length > 0 ? <GenresCard genres={genres} /> : null}
+
+      {authors.length > 0 ? <AuthorsCard authors={authors} /> : null}
 
       {daily.length > 0 ? (
         <>
@@ -330,15 +336,15 @@ function PaceCard({
   );
 }
 
-/** Uma linha de gênero: nome, valor e barra (`share` vai de 0 a 1). */
-function GenreBar({
-  genre,
+/** Uma linha de gênero ou autor: nome, valor e barra (`share` vai de 0 a 1). */
+function RankBar({
+  name,
   value,
   spoken = value,
   share,
   color,
 }: {
-  genre: string;
+  name: string;
   value: string;
   /** O valor por extenso, para o leitor de tela */
   spoken?: string;
@@ -347,10 +353,10 @@ function GenreBar({
 }) {
   const colors = useColors();
   return (
-    <View accessible accessibilityLabel={`${genre}: ${spoken}`} style={styles.genre}>
+    <View accessible accessibilityLabel={`${name}: ${spoken}`} style={styles.genre}>
       <View style={styles.genreHeader}>
         <Text style={styles.genreName} numberOfLines={1}>
-          {genre}
+          {name}
         </Text>
         <Text variant="caption" color="textSecondary">
           {value}
@@ -371,9 +377,9 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
     <Card>
       <Text variant="heading">Gêneros mais lidos</Text>
       {genres.map(({ genre, count }) => (
-        <GenreBar
+        <RankBar
           key={genre}
-          genre={genre}
+          name={genre}
           value={formatBooks(count)}
           share={count / max}
           // O mais lido fica em amarelo, como o maior valor nos gráficos.
@@ -383,6 +389,26 @@ function GenresCard({ genres }: { genres: GenreCount[] }) {
       <Description>
         Um livro com mais de um gênero conta em cada um deles.
       </Description>
+    </Card>
+  );
+}
+
+/** Autores dos livros terminados no ano, do mais lido para o menos. */
+function AuthorsCard({ authors }: { authors: AuthorCount[] }) {
+  const colors = useColors();
+  const max = authors[0].count;
+  return (
+    <Card>
+      <Text variant="heading">Autores mais lidos</Text>
+      {authors.map(({ author, count }) => (
+        <RankBar
+          key={author}
+          name={author}
+          value={formatBooks(count)}
+          share={count / max}
+          color={count === max ? colors.accent : colors.primary}
+        />
+      ))}
     </Card>
   );
 }
@@ -437,9 +463,9 @@ function GenrePaceCard({ genres }: { genres: GenrePace[] }) {
         <ChipGroup options={metrics} value={metric.value} onChange={setChosen} />
       ) : null}
       {rows.map(({ genre, value }) => (
-        <GenreBar
+        <RankBar
           key={genre}
-          genre={genre}
+          name={genre}
           value={metric.format(value)}
           spoken={`${metric.format(value)} ${metric.spoken}`}
           share={value / max}
@@ -487,9 +513,9 @@ function AbandonCard({ overall, genres }: AbandonStats) {
         ) : null}
       </View>
       {genres.map((g) => (
-        <GenreBar
+        <RankBar
           key={g.genre}
-          genre={g.genre}
+          name={g.genre}
           value={`${formatNumber(g.abandoned)} de ${formatNumber(g.ended)} · ${percent(g.rate)}`}
           spoken={`${formatNumber(g.abandoned)} de ${formatBooks(g.ended)} abandonados, ${percent(g.rate)}`}
           share={g.rate}

@@ -47,7 +47,25 @@ export function StarRating({
   );
 }
 
+/** A nota em estrelas pequenas, só para mostrar. */
+export function Stars({ value }: { value: number }) {
+  const colors = useColors();
+  return (
+    <View accessible accessibilityLabel={`Nota ${value} de 5`} style={styles.small}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Ionicons
+          key={star}
+          name={star <= value ? 'star' : 'star-outline'}
+          size={14}
+          color={star <= value ? colors.accent : colors.textSecondary}
+        />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
+  small: { flexDirection: 'row', gap: 2 },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

@@ -49,7 +49,7 @@ export default function TodayScreen() {
   const current = readings.find((r) => r.readingId === selectedId) ?? readings[0];
 
   return (
-    <Screen title="Hoje" subtitle="Seus livros e a sequência de leitura">
+    <Screen title="Hoje">
       {current ? (
         <Card>
           <Text variant="caption" color="textSecondary">

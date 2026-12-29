@@ -250,6 +250,31 @@ export function topGenres(
     .slice(0, limit);
 }
 
+export type AuthorCount = { author: string; count: number };
+
+/**
+ * Autores com mais livros. Cada item da lista são os autores de um livro. Junta
+ * grafias que só mudam em acentos e maiúsculas, com o nome como apareceu primeiro.
+ */
+export function topAuthors(bookAuthors: string[][], limit = 5): AuthorCount[] {
+  const counts = new Map<string, AuthorCount>();
+  for (const authors of bookAuthors) {
+    const names = new Map(authors.map((name) => [authorKey(name), name.trim()]));
+    for (const [key, author] of names) {
+      if (!key) continue;
+      const found = counts.get(key);
+      if (found) found.count += 1;
+      else counts.set(key, { author, count: 1 });
+    }
+  }
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.author.localeCompare(b.author, 'pt-BR'))
+    .slice(0, limit);
+}
+
+const authorKey = (name: string) =>
+  name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 export type ReadingPace = {
   /** Páginas por dia em que houve leitura */
   pagesPerDay: number | null;
