@@ -3,18 +3,21 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, Screen, Text, TextField } from '@/components/ui';
 import { db } from '@/db/client';
+import { toLocalDateString } from '@/db/dates';
 import { saveGoal } from '@/db/goals';
 import { onlyDigits } from '@/lib/format';
-import { yearPeriod } from '@/lib/goal-period';
+import { suggestedGoalYear, yearPeriod } from '@/lib/goal-period';
 import { finishWelcome } from '@/lib/welcome';
 import { Spacing } from '@/theme';
 
 /**
- * Primeira abertura: pede a meta do ano e o livro atual, para que a primeira
+ * Primeira abertura: pede a meta do ano (em dezembro, a do próximo) e o livro atual, para que a primeira
  * leitura possa ser registrada em menos de um minuto. Tudo pode ser pulado.
  */
 export default function WelcomeScreen() {
-  const year = new Date().getFullYear();
+  const today = toLocalDateString(new Date());
+  const year = suggestedGoalYear(today);
+  const upcoming = yearPeriod(year).startsOn > today;
   const [booksText, setBooksText] = useState('');
   const [error, setError] = useState<string>();
 
@@ -40,7 +43,9 @@ export default function WelcomeScreen() {
       <Card>
         <Text variant="heading">{`Sua meta de ${year}`}</Text>
         <Text color="textSecondary">
-          Quantos livros você quer ler este ano? O progresso aparece em Estatísticas.
+          {upcoming
+            ? `Quantos livros você quer ler em ${year}? A meta começa em 1º de janeiro e fica guardada em Metas.`
+            : 'Quantos livros você quer ler este ano? O progresso aparece em Estatísticas.'}
         </Text>
         <TextField
           label="Livros no ano (opcional)"

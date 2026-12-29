@@ -17,13 +17,18 @@ import {
   monthsPeriod,
   periodKind,
   periodMonths,
+  suggestedGoalYear,
   yearPeriod,
   type Period,
   type PeriodKind,
 } from '@/lib/goal-period';
 
-const PERIOD_OPTIONS: { value: PeriodKind; label: string }[] = [
+/** Os períodos do formulário: o ano inteiro pode ser este ou o próximo. */
+type FormKind = PeriodKind | 'nextYear';
+
+const PERIOD_OPTIONS: { value: FormKind; label: string }[] = [
   { value: 'year', label: 'Este ano' },
+  { value: 'nextYear', label: 'Próximo ano' },
   { value: 'months', label: 'Por alguns meses' },
   { value: 'date', label: 'Entre duas datas' },
 ];
@@ -49,19 +54,25 @@ type FormErrors = { books?: string; pages?: string; months?: string; start?: str
 
 const INVALID_DATE = 'Data inválida. Use o formato DD/MM/AAAA.';
 
-/** Opção marcada ao editar. O ano inteiro de outro ano não é "Este ano", então abre nas datas. */
-function formKind(goal: Goal, thisYear: number): PeriodKind {
-  const kind = periodKind(goal);
-  return kind === 'year' && fullYear(goal) !== thisYear ? 'date' : kind;
+/** Opção marcada ao editar. Um ano inteiro que não é este nem o próximo abre nas datas. */
+function formKind(goal: Goal, thisYear: number): FormKind {
+  const year = fullYear(goal);
+  if (year === null) return periodKind(goal);
+  if (year === thisYear) return 'year';
+  return year === thisYear + 1 ? 'nextYear' : 'date';
 }
 
 function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
   const thisYear = Number(today.slice(0, 4));
-  const initialKind = goal ? formKind(goal, thisYear) : 'year';
+  const initialKind = goal
+    ? formKind(goal, thisYear)
+    : suggestedGoalYear(today) === thisYear
+      ? 'year'
+      : 'nextYear';
   const [title, setTitle] = useState(goal?.title ?? '');
   const [booksText, setBooksText] = useState(goal ? String(goal.booksTarget) : '');
   const [pagesText, setPagesText] = useState(goal?.pagesTarget ? String(goal.pagesTarget) : '');
-  const [kind, setKind] = useState<PeriodKind>(initialKind);
+  const [kind, setKind] = useState<FormKind>(initialKind);
   const [monthsText, setMonthsText] = useState(
     goal && initialKind === 'months' ? String(periodMonths(goal)) : '',
   );
@@ -77,13 +88,15 @@ function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
   const period: Period | null =
     kind === 'year'
       ? yearPeriod(thisYear)
-      : kind === 'months'
-        ? months > 0
-          ? monthsPeriod(monthsStart, months)
-          : null
-        : startDate && endDate && startDate <= endDate
-          ? { startsOn: startDate, endsOn: endDate }
-          : null;
+      : kind === 'nextYear'
+        ? yearPeriod(thisYear + 1)
+        : kind === 'months'
+          ? months > 0
+            ? monthsPeriod(monthsStart, months)
+            : null
+          : startDate && endDate && startDate <= endDate
+            ? { startsOn: startDate, endsOn: endDate }
+            : null;
   const ended = period !== null && period.endsOn < today;
 
   const close = () => {

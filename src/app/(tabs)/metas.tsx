@@ -22,8 +22,8 @@ export default function GoalsScreen() {
       </Text>
       {active.length === 0 ? (
         <Text color="textSecondary">
-          Nenhuma meta em andamento. Crie uma para este ano, por alguns meses ou entre duas datas.
-          Você pode ter várias ao mesmo tempo.
+          Nenhuma meta em andamento. Crie uma para este ano, para o próximo, por alguns meses ou
+          entre duas datas. Você pode ter várias ao mesmo tempo.
         </Text>
       ) : (
         active.map((goal) => <GoalProgressCard key={goal.id} goal={goal} actions />)

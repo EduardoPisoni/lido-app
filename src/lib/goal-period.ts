@@ -18,6 +18,12 @@ export function yearPeriod(year: number): Period {
   return { startsOn: `${year}-01-01`, endsOn: `${year}-12-31` };
 }
 
+/** Ano sugerido para uma meta nova: em dezembro, o próximo, porque o atual está acabando. */
+export function suggestedGoalYear(today: string): number {
+  const year = Number(today.slice(0, 4));
+  return today.slice(5, 7) === '12' ? year + 1 : year;
+}
+
 /** `months` meses a partir de `startsOn`: 3 meses desde 10/01 vão até 09/04. */
 export function monthsPeriod(startsOn: string, months: number): Period {
   const [year, month, day] = startsOn.split('-').map(Number);

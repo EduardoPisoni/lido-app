@@ -8,9 +8,9 @@ Em ordem de prioridade.
 - [ ] Confirmar a correção no Android, com um build novo e o app recém-instalado
 
 ## 2. Meta do próximo ano
-- [ ] Adicionar a opção "Próximo ano" ao criar uma meta
+- [x] Adicionar a opção "Próximo ano" ao criar uma meta
   - "Este ano" já vai de 01/01 a 31/12, mas no fim de dezembro cria uma meta para um ano que está acabando
-- [ ] Nas boas-vindas, sugerir a meta do próximo ano quando for dezembro
+- [x] Nas boas-vindas, sugerir a meta do próximo ano quando for dezembro
 
 ## 3. Lembrete de leitura
 - [ ] Agendei um horário, mas não notificou todas as vezes
