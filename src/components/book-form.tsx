@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { DateField, FieldGroup, FormScreen, dateError } from '@/components/form';
+import { GenreField } from '@/components/genre-field';
 import { Button, ChipGroup, Description, TextField } from '@/components/ui';
 import type { BookInput } from '@/db/books';
 import {
@@ -19,6 +20,7 @@ import {
   type ReadingStatus,
 } from '@/db/schema';
 import { onlyDigits } from '@/lib/format';
+import { genreLabels, toggleGenre } from '@/lib/genres';
 
 const FORMAT_OPTIONS = BOOK_FORMATS.map((value) => ({ value, label: FORMAT_LABELS[value] }));
 
@@ -68,7 +70,7 @@ type BookFormProps = {
   /** Livro a editar. Sem ele, o formulário é de cadastro. */
   book?: BookInput & { currentPage: number; sessionCount: number };
   /** Dados vindos da busca, para começar o cadastro preenchido. */
-  prefill?: Pick<BookInput, 'title' | 'authors' | 'totalPages'>;
+  prefill?: Pick<BookInput, 'title' | 'authors' | 'genres' | 'totalPages'>;
   /** Status marcado ao abrir o cadastro. */
   initialStatus?: ReadingStatus;
   submitLabel: string;
@@ -88,6 +90,8 @@ export function BookForm({
 
   const [title, setTitle] = useState(initial?.title ?? '');
   const [authors, setAuthors] = useState(initial?.authors.join(', ') ?? '');
+  const [genres, setGenres] = useState(() => genreLabels(initial?.genres ?? []));
+  const [typedGenre, setTypedGenre] = useState('');
   const [pages, setPages] = useState(initial?.totalPages ? String(initial.totalPages) : '');
   const [format, setFormat] = useState<BookFormat>(book?.format ?? 'physical');
   const [status, setStatus] = useState<ReadingStatus>(book?.status ?? initialStatus);
@@ -189,6 +193,8 @@ export function BookForm({
         .split(',')
         .map((a) => a.trim())
         .filter(Boolean),
+      // Inclui o gênero escrito que ficou sem tocar em adicionar.
+      genres: toggleGenre(genres, typedGenre, true),
       totalPages,
       format,
       status,
@@ -290,6 +296,13 @@ export function BookForm({
           ) : null}
         </>
       ) : null}
+      {/* No fim, para a lista não ficar entre os campos que importam para registrar a leitura. */}
+      <GenreField
+        value={genres}
+        onChange={setGenres}
+        typed={typedGenre}
+        onChangeTyped={setTypedGenre}
+      />
       <Button label={submitLabel} icon="checkmark" onPress={submit} disabled={submitted} />
     </FormScreen>
   );

@@ -57,3 +57,53 @@ export function genreLabel(genre: string): string {
   const name = genre.trim();
   return TRANSLATIONS[name.toLowerCase()] ?? name;
 }
+
+/** Os gêneros oferecidos primeiro no formulário de livro. */
+export const COMMON_GENRES = [
+  'Romance',
+  'Ficção',
+  'Fantasia',
+  'Ficção científica',
+  'Suspense',
+  'Mistério',
+  'Terror',
+  'Clássico',
+  'Contos',
+  'Poesia',
+  'Jovem adulto',
+  'Infantojuvenil',
+  'Não ficção',
+  'Biografia',
+  'História',
+  'Autoajuda',
+];
+
+/** Os demais, em ordem alfabética. */
+export const OTHER_GENRES = [
+  ...new Set([...Object.values(TRANSLATIONS), 'Crônicas', 'Diário', 'Ensaio', 'Novela']),
+]
+  .filter((genre) => !COMMON_GENRES.includes(genre))
+  .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+const genreKey = (genre: string) =>
+  genre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/**
+ * Marca ou desmarca um gênero; com `keep`, só marca. Um escrito à mão usa o nome da
+ * lista se só mudar em acentos ou maiúsculas, para não virar outro nas estatísticas.
+ */
+export function toggleGenre(selected: string[], typed: string, keep = false): string[] {
+  const label = genreLabel(typed);
+  const key = genreKey(label);
+  if (!key) return selected;
+  if (selected.some((genre) => genreKey(genre) === key)) {
+    return keep ? selected : selected.filter((genre) => genreKey(genre) !== key);
+  }
+  const known = [...COMMON_GENRES, ...OTHER_GENRES].find((genre) => genreKey(genre) === key);
+  return [...selected, known ?? label];
+}
+
+/** Os gêneros como aparecem para a pessoa, sem repetir. */
+export function genreLabels(genres: string[]): string[] {
+  return [...new Set(genres.map(genreLabel))].filter(Boolean);
+}

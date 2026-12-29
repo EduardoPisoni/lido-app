@@ -216,31 +216,74 @@ export function ChipGroup<T extends string>({
   value: T | null;
   onChange: (value: T) => void;
 }) {
-  const colors = useColors();
   return (
     <View accessibilityRole="radiogroup" style={styles.chips}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            aria-checked={selected}
-            onPress={() => onChange(option.value)}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: selected ? colors.primary : colors.surface,
-                borderColor: selected ? colors.primary : colors.border,
-              },
-            ]}>
-            <Text variant="caption" color={selected ? 'onPrimary' : 'text'}>
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {options.map((option) => (
+        <Chip
+          key={option.value}
+          role="radio"
+          label={option.label}
+          selected={option.value === value}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
     </View>
+  );
+}
+
+/** Como `ChipGroup`, mas dá para marcar várias opções. */
+export function MultiChipGroup({
+  options,
+  values,
+  onToggle,
+}: {
+  options: readonly string[];
+  values: readonly string[];
+  onToggle: (value: string) => void;
+}) {
+  return (
+    <View style={styles.chips}>
+      {options.map((option) => (
+        <Chip
+          key={option}
+          role="checkbox"
+          label={option}
+          selected={values.includes(option)}
+          onPress={() => onToggle(option)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Chip({
+  role,
+  label,
+  selected,
+  onPress,
+}: {
+  role: 'radio' | 'checkbox';
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole={role}
+      aria-checked={selected}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: selected ? colors.primary : colors.surface,
+          borderColor: selected ? colors.primary : colors.border,
+        },
+      ]}>
+      <Text variant="caption" color={selected ? 'onPrimary' : 'text'}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 

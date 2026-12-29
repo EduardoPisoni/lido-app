@@ -35,9 +35,9 @@ Em ordem de prioridade.
   - Em Estatísticas, manter o ano visível: com um só ano de dados, ele só aparece no subtítulo
 
 ## 5. Cadastro e busca de livros
-- [ ] Permitir escolher o gênero no cadastro e na edição
+- [x] Permitir escolher o gênero no cadastro e na edição
   - Vale para todos os livros: os da Open Library também chegam sem gênero
-- [ ] Avisar quando a busca não encontra exatamente o livro, em vez de só listar livros aleatórios
+- [x] Avisar quando a busca não encontra exatamente o livro, em vez de só listar livros aleatórios
   - Mostrar "Não achamos exatamente isso", os resultados parecidos abaixo e o cadastro manual em destaque
   - Não esconder os parecidos: o livro certo pode estar com outro título, como numa tradução
 

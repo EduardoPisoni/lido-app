@@ -68,6 +68,7 @@ export function getShelfItems(db: Database, status?: ReadingStatus): ShelfItem[]
 export type BookInput = {
   title: string;
   authors: string[];
+  genres: string[];
   totalPages: number | null;
   format: BookFormat;
   status: ReadingStatus;
@@ -99,7 +100,7 @@ export function createBook(db: Database, input: BookInput, origin: BookOrigin) {
         externalId: catalog?.externalId,
         isbn: origin.isbn,
         coverUrl: catalog?.coverUrl,
-        genres: catalog?.genres,
+        genres: input.genres,
         synopsis: catalog?.synopsis,
       })
       .returning({ id: books.id })
@@ -240,6 +241,7 @@ export function updateBook(
       .set({
         title: input.title,
         authors: input.authors,
+        genres: input.genres,
         totalPages: input.totalPages,
         defaultFormat: input.format,
       })

@@ -13,6 +13,8 @@ export type CatalogBook = {
   externalId: string;
   title: string;
   subtitle: string | null;
+  /** Título da obra, se a edição tiver outro (uma tradução). Só na Open Library. */
+  originalTitle: string | null;
   authors: string[];
   totalPages: number | null;
   isbn: string | null;
@@ -215,6 +217,7 @@ function fromGoogle({ id, volumeInfo: info }: GoogleVolume): CatalogBook[] {
       externalId: id,
       title: info.title,
       subtitle: info.subtitle ?? null,
+      originalTitle: null,
       authors: info.authors ?? [],
       totalPages: positiveOrNull(info.pageCount),
       isbn: isbn?.identifier ?? null,
@@ -278,6 +281,7 @@ const readText = (text: OpenLibraryText | undefined) =>
 type OpenLibraryEdition = {
   key: string;
   title?: string;
+  subtitle?: string;
   cover_i?: number;
   isbn?: string[];
   number_of_pages?: number;
@@ -289,6 +293,7 @@ type OpenLibraryEdition = {
 type OpenLibraryWork = {
   key: string;
   title?: string;
+  subtitle?: string;
   author_name?: string[];
   cover_i?: number;
   edition_count?: number;
@@ -300,6 +305,7 @@ type OpenLibraryWork = {
 const EDITION_FIELDS = [
   'key',
   'title',
+  'subtitle',
   'cover_i',
   'isbn',
   'number_of_pages',
@@ -317,7 +323,7 @@ async function searchOpenLibrary(term: string, signal: AbortSignal) {
     lang: 'pt',
     limit: String(MAX_RESULTS),
     fields: [
-      'key,title,author_name,cover_i,number_of_pages_median,edition_count,description,editions',
+      'key,title,subtitle,author_name,cover_i,number_of_pages_median,edition_count,description,editions',
       ...EDITION_FIELDS.map((f) => `editions.${f}`),
     ].join(','),
   });
@@ -338,7 +344,8 @@ function fromOpenLibrary(work: OpenLibraryWork): CatalogBook[] {
       source: 'openlibrary',
       externalId: edition?.key ?? work.key,
       title,
-      subtitle: null,
+      subtitle: (edition ? edition.subtitle : work.subtitle) ?? null,
+      originalTitle: work.title && work.title !== title ? work.title : null,
       authors: uniqueNames(work.author_name ?? []),
       // Sem as páginas da edição, a mediana das edições é uma boa estimativa.
       totalPages:

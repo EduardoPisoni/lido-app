@@ -21,7 +21,7 @@ export default function NewBookScreen() {
 
   return (
     <BookForm
-      prefill={catalog ?? { title: params.titulo ?? '', authors: [], totalPages: null }}
+      prefill={catalog ?? { title: params.titulo ?? '', authors: [], genres: [], totalPages: null }}
       initialStatus={READING_STATUSES.find((s) => s === params.status)}
       submitLabel="Salvar livro"
       onSubmit={(input) => {

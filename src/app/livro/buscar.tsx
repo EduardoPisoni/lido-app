@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CatalogBookCard } from '@/components/catalog-book-card';
 import { SynopsisText } from '@/components/synopsis';
-import { Button, Text, TextField } from '@/components/ui';
+import { Button, Card, Text, TextField } from '@/components/ui';
 import { findShelved, getShelvedBooks } from '@/db/books';
 import { useDbQuery } from '@/db/use-db-query';
 import {
@@ -16,11 +16,13 @@ import {
 } from '@/lib/book-search';
 import { openCatalogBook } from '@/lib/catalog-actions';
 import { formatNumber } from '@/lib/format';
+import { splitMatches } from '@/lib/search-match';
 import { Spacing, useColors } from '@/theme';
 
 type SearchState =
   | { phase: 'idle' | 'loading' | 'error' }
-  | { phase: 'done'; result: SearchResult };
+  /** `query` é o que foi buscado: o campo pode já ter outro texto */
+  | { phase: 'done'; query: string; result: SearchResult };
 
 const SOURCE_NAMES = { google: 'Google Books', openlibrary: 'Open Library' };
 
@@ -46,7 +48,7 @@ export default function SearchBookScreen() {
     setState({ phase: 'loading' });
     try {
       const result = await searchBooks(query, controller.signal);
-      if (!controller.signal.aborted) setState({ phase: 'done', result });
+      if (!controller.signal.aborted) setState({ phase: 'done', query, result });
     } catch {
       if (!controller.signal.aborted) setState({ phase: 'error' });
     }
@@ -61,7 +63,13 @@ export default function SearchBookScreen() {
     router.push({ pathname: '/livro/novo', params: { status, ...typed } });
   };
 
-  const books = state.phase === 'done' ? state.result.books : [];
+  const { matching, others } =
+    state.phase === 'done'
+      ? splitMatches(state.query, state.result.books)
+      : { matching: [], others: [] };
+  // Os que correspondem à busca vêm antes, separados dos que só se parecem.
+  const books = [...matching, ...others];
+  const noMatch = state.phase === 'done' && matching.length === 0;
 
   return (
     <FlatList
@@ -70,26 +78,33 @@ export default function SearchBookScreen() {
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.lg }]}
-      renderItem={({ item }) => (
-        <CatalogBookCard
-          book={item}
-          shelved={findShelved(shelved, item) !== undefined}
-          onPress={() => openCatalogBook(item, shelved, status)}>
-          {item.synopsis ? <SynopsisText text={item.synopsis} lines={3} variant="caption" /> : null}
-          {/* Sem a contagem (Google Books), só dá para saber abrindo. */}
-          {item.editionCount === null || item.editionCount > 1 ? (
-            <Button
-              label={
-                item.editionCount === null
-                  ? 'Ver outras edições'
-                  : `Ver as ${formatNumber(item.editionCount)} edições`
-              }
-              variant="secondary"
-              icon="library-outline"
-              onPress={() => openEditions(item)}
-            />
+      renderItem={({ item, index }) => (
+        <View style={styles.item}>
+          {index === matching.length ? (
+            <Text variant="heading" accessibilityRole="header">
+              {noMatch ? 'Parecidos com a sua busca' : 'Outros resultados'}
+            </Text>
           ) : null}
-        </CatalogBookCard>
+          <CatalogBookCard
+            book={item}
+            shelved={findShelved(shelved, item) !== undefined}
+            onPress={() => openCatalogBook(item, shelved, status)}>
+            {item.synopsis ? <SynopsisText text={item.synopsis} lines={3} variant="caption" /> : null}
+            {/* Sem a contagem (Google Books), só dá para saber abrindo. */}
+            {item.editionCount === null || item.editionCount > 1 ? (
+              <Button
+                label={
+                  item.editionCount === null
+                    ? 'Ver outras edições'
+                    : `Ver as ${formatNumber(item.editionCount)} edições`
+                }
+                variant="secondary"
+                icon="library-outline"
+                onPress={() => openEditions(item)}
+              />
+            ) : null}
+          </CatalogBookCard>
+        </View>
       )}
       ListHeaderComponent={
         <View style={styles.header}>
@@ -103,10 +118,15 @@ export default function SearchBookScreen() {
             autoFocus
           />
           <Button label="Buscar" icon="search" onPress={search} disabled={state.phase === 'loading'} />
-          <Button
-            label="Cadastrar manualmente"
-            variant="secondary"
-            icon="create-outline" onPress={openManualForm} />
+          {/* Sem o livro certo, o botão vai em destaque para o aviso abaixo. */}
+          {noMatch ? null : (
+            <Button
+              label="Cadastrar manualmente"
+              variant="secondary"
+              icon="create-outline"
+              onPress={openManualForm}
+            />
+          )}
           {state.phase === 'loading' ? (
             <ActivityIndicator color={colors.primary} accessibilityLabel="Buscando" />
           ) : null}
@@ -117,11 +137,32 @@ export default function SearchBookScreen() {
             </Text>
           ) : null}
           {state.phase === 'done' ? (
-            <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
-              {books.length > 0
-                ? `Resultados: ${SOURCE_NAMES[state.result.source]}`
-                : 'Nenhum livro encontrado. Tente outro termo ou cadastre manualmente.'}
-            </Text>
+            <>
+              {noMatch ? (
+                <Card>
+                  <View accessibilityLiveRegion="polite" style={styles.notice}>
+                    <Text variant="heading">
+                      {books.length > 0 ? 'Não achamos exatamente isso' : 'Nenhum livro encontrado'}
+                    </Text>
+                    <Text color="textSecondary">
+                      {books.length > 0
+                        ? 'Confira os parecidos abaixo, tente outro termo ou cadastre o livro à mão.'
+                        : 'Tente outro termo ou cadastre o livro à mão.'}
+                    </Text>
+                  </View>
+                  <Button
+                    label="Cadastrar manualmente"
+                    icon="create-outline"
+                    onPress={openManualForm}
+                  />
+                </Card>
+              ) : null}
+              {books.length > 0 ? (
+                <Text variant="caption" color="textSecondary" accessibilityLiveRegion="polite">
+                  {`Resultados: ${SOURCE_NAMES[state.result.source]}`}
+                </Text>
+              ) : null}
+            </>
           ) : null}
         </View>
       }
@@ -132,4 +173,6 @@ export default function SearchBookScreen() {
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, gap: Spacing.md },
   header: { gap: Spacing.md },
+  item: { gap: Spacing.md },
+  notice: { gap: Spacing.xs },
 });
