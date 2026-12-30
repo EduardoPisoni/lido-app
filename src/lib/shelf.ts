@@ -78,15 +78,18 @@ export function groupByFinishYear(items: ShelfItem[]): ShelfGroup[] {
   return Array.from(groups, ([title, groupItems]) => ({ title, items: groupItems }));
 }
 
-/** Para a estante inteira: "Lendo" e "Quero ler" no topo, e os demais pelo ano de término. */
+/**
+ * Para a estante inteira: "Lendo" no topo, os lidos pelo ano de término
+ * (os sem data por último), os abandonados e "Quero ler" no fim.
+ */
 export function groupByStatusAndYear(items: ShelfItem[]): ShelfGroup[] {
-  const reading = items.filter((item) => item.status === 'reading');
-  const queue = items.filter((item) => item.status === 'want_to_read');
-  const finished = items.filter((item) => item.status === 'read' || item.status === 'abandoned');
+  const withStatus = (status: ShelfItem['status']) =>
+    items.filter((item) => item.status === status);
   return [
-    { title: 'Lendo', items: reading },
-    { title: 'Quero ler', items: queue },
-    ...groupByFinishYear(finished),
+    { title: 'Lendo', items: withStatus('reading') },
+    ...groupByFinishYear(withStatus('read')),
+    { title: 'Abandonados', items: withStatus('abandoned') },
+    { title: 'Quero ler', items: withStatus('want_to_read') },
   ].filter((group) => group.items.length > 0);
 }
 

@@ -49,13 +49,16 @@ import { Radius, Spacing, Typography, useColors } from '@/theme';
 type ShelfFilter = ReadingStatus | 'all';
 type ShelfLayout = 'list' | 'grid';
 
-/** "Todos" vem primeiro no seletor, separado dos status, e é o padrão. */
+/**
+ * "Todos" vem primeiro no seletor, separado dos status, e é o padrão. Os status seguem a
+ * ordem em que aparecem em "Todos" (`groupByStatusAndYear`).
+ */
 const SHELVES: { value: ShelfFilter; label: string; empty: string }[] = [
   { value: 'all', label: 'Todos', empty: 'Sua estante está vazia.' },
   { value: 'reading', label: 'Lendo', empty: 'Nenhum livro em leitura.' },
-  { value: 'want_to_read', label: 'Quero ler', empty: 'Nenhum livro na fila.' },
   { value: 'read', label: 'Lidos', empty: 'Nenhum livro terminado ainda.' },
   { value: 'abandoned', label: 'Abandonados', empty: 'Nenhum livro abandonado.' },
+  { value: 'want_to_read', label: 'Quero ler', empty: 'Nenhum livro na fila.' },
 ];
 
 const LAYOUTS = ['list', 'grid'] as const;
@@ -88,12 +91,13 @@ export default function ShelfScreen() {
   // Na ordem por data, "Todos" e "Lidos" podem ficar separados pelo ano em que os livros terminaram.
   const canGroup = sort === 'recent' && (status === 'all' || status === 'read');
   const grouped = yearGroups === 'on';
-  const groups =
-    !canGroup || !grouped
-      ? [{ title: null, items: visible }]
-      : status === 'all'
-        ? groupByStatusAndYear(visible)
-        : groupByFinishYear(visible);
+  const yearly = status === 'all' ? groupByStatusAndYear(visible) : groupByFinishYear(visible);
+  // Desligar o separador tira só os títulos: os livros continuam na mesma ordem.
+  const groups = !canGroup
+    ? [{ title: null, items: visible }]
+    : grouped
+      ? yearly
+      : [{ title: null, items: yearly.flatMap((group) => group.items) }];
   const rows = buildShelfRows(groups, columns);
   const total = READING_STATUSES.reduce((sum, s) => sum + counts[s], 0);
   const countOf = (filter: ShelfFilter) => (filter === 'all' ? total : counts[filter]);
