@@ -31,6 +31,36 @@ export function formatDateBr(isoDate: string): string {
   return `${d}/${m}/${y}`;
 }
 
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const MONTHS = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
+/** Dia dentro de um mês já informado: "Hoje", "Ontem" ou "Seg, 28". */
+export function formatDayShort(isoDate: string, today: string): string {
+  if (isoDate === today) return 'Hoje';
+  const [year, month, day] = isoDate.split('-').map(Number);
+  if (toLocalDateString(new Date(year, month - 1, day + 1)) === today) return 'Ontem';
+  return `${WEEKDAYS[new Date(year, month - 1, day).getDay()]}, ${day}`;
+}
+
+/** "2026-12" vira "Dezembro de 2026". */
+export function formatMonth(isoMonth: string): string {
+  const [year, month] = isoMonth.split('-');
+  return `${MONTHS[Number(month) - 1]} de ${year}`;
+}
+
 /** Coloca as barras enquanto a pessoa digita: "3011" vira "30/11". */
 export function maskDateBr(input: string): string {
   const digits = input.replace(/\D/g, '').slice(0, 8);

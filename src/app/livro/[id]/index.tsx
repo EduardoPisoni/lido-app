@@ -10,6 +10,7 @@ import { BookGoalCard } from '@/components/book-goal-card';
 import { BookNotFound } from '@/components/book-not-found';
 import { RevealScrollView } from '@/components/reveal';
 import { Select } from '@/components/select';
+import { SessionHistory } from '@/components/session-history';
 import { SynopsisCard } from '@/components/synopsis';
 import { StarRating } from '@/components/star-rating';
 import { useStatusOptions } from '@/components/status-badge';
@@ -34,11 +35,10 @@ import {
 } from '@/db/books';
 import { db } from '@/db/client';
 import { formatDateBr, formatPartialDate, toLocalDateString } from '@/db/dates';
-import { FORMAT_LABELS, LOCATION_OPTIONS, OWNERSHIP_OPTIONS } from '@/db/labels';
+import { FORMAT_LABELS, OWNERSHIP_OPTIONS } from '@/db/labels';
 import { getBookNotes } from '@/db/notes';
 import type { CoverColor, Note } from '@/db/schema';
-import { sessionDay, type ExistingSession } from '@/db/session-plan';
-import { deleteSession, getReadingSessions } from '@/db/sessions';
+import { getReadingSessions } from '@/db/sessions';
 import { getRecentPace } from '@/db/stats';
 import { YEAR_DAYS } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
@@ -54,9 +54,6 @@ const textShadow = {
   textShadowOffset: { width: 0, height: 1 },
   textShadowRadius: 4,
 };
-
-/** Sessões mostradas antes de "Ver todas". */
-const RECENT_SESSIONS = 5;
 
 export default function BookScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -304,39 +301,6 @@ function BookHero({
   );
 }
 
-/** Sessões desta leitura, da mais recente para a mais antiga. */
-function SessionHistory({ sessions }: { sessions: ExistingSession[] }) {
-  const [showAll, setShowAll] = useState(false);
-  const newestFirst = [...sessions].reverse();
-  const shown = showAll ? newestFirst : newestFirst.slice(0, RECENT_SESSIONS);
-  const last = newestFirst[0];
-
-  return (
-    <Card>
-      <Text variant="heading">Sessões</Text>
-      {shown.map((session) => (
-        <Text key={session.id} color="textSecondary">
-          {describeSession(session)}
-        </Text>
-      ))}
-      {sessions.length > RECENT_SESSIONS ? (
-        <Button
-          label={showAll ? 'Ver menos' : `Ver todas as ${sessions.length} sessões`}
-          variant="secondary"
-          onPress={() => setShowAll(!showAll)}
-        />
-      ) : null}
-      {/* Só a última sai: as páginas de cada sessão dependem de onde a anterior parou. */}
-      <Button
-        label="Excluir última sessão"
-        variant="dangerOutline"
-        icon="trash-outline"
-        onPress={() => confirmDeleteSession(last)}
-      />
-    </Card>
-  );
-}
-
 /**
  * Quantos dias o livro levaria no ritmo do último ano. A média conta os dias sem
  * leitura, como a previsão de "Lendo agora", para não prometer mais do que a
@@ -441,25 +405,6 @@ function NoteItem({ note, onPress }: { note: Note; onPress: () => void }) {
       <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
     </Pressable>
   );
-}
-
-function describeSession(session: ExistingSession): string {
-  const details = [formatDateBr(sessionDay(session))];
-  if (session.endPage !== null) {
-    details.push(`da página ${session.startPage ?? 0} à ${session.endPage}`);
-  }
-  if (session.durationMin) details.push(formatMinutes(session.durationMin));
-  const place =
-    session.customLocation ?? LOCATION_OPTIONS.find((l) => l.value === session.location)?.label;
-  if (place) details.push(place);
-  return details.join(' · ');
-}
-
-function confirmDeleteSession(session: ExistingSession) {
-  Alert.alert('Excluir a última sessão?', `${describeSession(session)}.`, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Excluir', style: 'destructive', onPress: () => deleteSession(db, session.id) },
-  ]);
 }
 
 function confirmDelete(book: ReadingDetails) {

@@ -48,3 +48,11 @@ Em ordem de prioridade.
 
 ## 6. Metas
 - [x] Metas expiradas devem ter o progresso em cinza e não em verde para indicar que não terá continuidade
+
+## 7. Lista de sessões
+- [x] Melhorar visualização da lista de sessões (na página do livro)
+  - Duas linhas por sessão: o dia e o total de páginas em destaque; intervalo, duração e local menores. Em audiobooks, a duração no lugar das páginas
+  - Linha fina entre as sessões
+  - Agrupar por mês
+  - Data como "Hoje", "Ontem" ou "Seg, 28"
+  - Lixeira pequena na sessão mais recente, no lugar do botão "Excluir última sessão"
