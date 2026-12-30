@@ -1,5 +1,7 @@
 import Storage from 'expo-sqlite/kv-store';
-import { Appearance, Platform } from 'react-native';
+import { Platform } from 'react-native';
+
+import { changeColorScheme } from '@/theme/color-scheme';
 
 import { useStoredChoice } from './stored-choice';
 
@@ -16,7 +18,7 @@ export const THEME_OPTIONS: { value: ThemeChoice; label: string }[] = [
 
 function applyTheme(choice: ThemeChoice) {
   // O react-native-web não tem `setColorScheme`: lá o app segue sempre o navegador.
-  if (Platform.OS !== 'web') Appearance.setColorScheme(choice);
+  if (Platform.OS !== 'web') changeColorScheme(choice);
 }
 
 /** Reaplica o tema salvo. Chamar antes da primeira tela, para ela não piscar no outro tema. */

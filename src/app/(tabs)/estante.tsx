@@ -59,6 +59,7 @@ const SHELVES: { value: ShelfFilter; label: string; empty: string }[] = [
 ];
 
 const LAYOUTS = ['list', 'grid'] as const;
+const YEAR_GROUPS = ['on', 'off'] as const;
 /** Largura mínima de uma capa na grade; abaixo disso, a grade fica com 3 colunas. */
 const MIN_GRID_ITEM = 110;
 
@@ -69,6 +70,7 @@ export default function ShelfScreen() {
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useStoredChoice<ShelfLayout>('lido.shelfLayout', LAYOUTS, 'grid');
   const [sort, setSort] = useStoredChoice<ShelfSort>('lido.shelfSort', SHELF_SORTS, 'recent');
+  const [yearGroups, setYearGroups] = useStoredChoice('lido.shelfYearGroups', YEAR_GROUPS, 'off');
   const [sortOpen, setSortOpen] = useState(false);
   const [selected, setSelected] = useState<ShelfItem | null>(null);
 
@@ -83,13 +85,15 @@ export default function ShelfScreen() {
   const gridItemWidth = (available - Spacing.md * (columns - 1)) / columns;
 
   const visible = sortShelf(filterShelf(items, query), sort);
-  // Na ordem por data, "Todos" e "Lidos" ficam separados pelo ano em que os livros terminaram.
+  // Na ordem por data, "Todos" e "Lidos" podem ficar separados pelo ano em que os livros terminaram.
+  const canGroup = sort === 'recent' && (status === 'all' || status === 'read');
+  const grouped = yearGroups === 'on';
   const groups =
-    sort === 'recent' && status === 'all'
-      ? groupByStatusAndYear(visible)
-      : sort === 'recent' && status === 'read'
-        ? groupByFinishYear(visible)
-        : [{ title: null, items: visible }];
+    !canGroup || !grouped
+      ? [{ title: null, items: visible }]
+      : status === 'all'
+        ? groupByStatusAndYear(visible)
+        : groupByFinishYear(visible);
   const rows = buildShelfRows(groups, columns);
   const total = READING_STATUSES.reduce((sum, s) => sum + counts[s], 0);
   const countOf = (filter: ShelfFilter) => (filter === 'all' ? total : counts[filter]);
@@ -190,14 +194,31 @@ export default function ShelfScreen() {
       <ActionSheet
         visible={sortOpen}
         title="Ordenar por"
-        actions={SHELF_SORTS.map((option) => ({
-          label: SORT_LABELS[option],
-          selected: option === sort,
-          onPress: () => {
-            setSort(option);
-            setSortOpen(false);
-          },
-        }))}
+        actions={[
+          ...SHELF_SORTS.map((option) => ({
+            label: SORT_LABELS[option],
+            selected: option === sort,
+            onPress: () => {
+              setSort(option);
+              setSortOpen(false);
+            },
+          })),
+          // Só aparece onde há separador para ligar ou desligar.
+          ...(canGroup
+            ? [
+                {
+                  label: 'Separar por ano',
+                  icon: 'calendar-outline' as const,
+                  selected: grouped,
+                  separated: true,
+                  onPress: () => {
+                    setYearGroups(grouped ? 'off' : 'on');
+                    setSortOpen(false);
+                  },
+                },
+              ]
+            : []),
+        ]}
         onClose={() => setSortOpen(false)}
       />
       <QuickActions item={selected} onClose={() => setSelected(null)} />

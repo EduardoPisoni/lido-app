@@ -547,21 +547,24 @@ export function Divider() {
 /**
  * Barra de progresso simples (0 a 1), que enche do zero na primeira vez que
  * aparece na tela. Com `goal`, é a barra de uma meta: ao chegar a 100% fica
- * amarela (cor de destaque, a das conquistas). Com `still`, não anima: é para
+ * amarela (cor de destaque, a das conquistas). Com `ended`, a meta já terminou: o que
+ * não chegou a 100% fica cinza, porque não vai mais avançar. Com `still`, não anima: é para
  * listas longas, em que os itens são recriados ao rolar e animariam de novo.
  */
 export function ProgressBar({
   value,
   goal = false,
+  ended = false,
   still = false,
 }: {
   value: number;
   goal?: boolean;
+  ended?: boolean;
   still?: boolean;
 }) {
   const colors = useColors();
   const pct = Math.max(0, Math.min(1, value)) * 100;
-  const fill = goal && value >= 1 ? colors.accent : colors.primary;
+  const fill = goal && value >= 1 ? colors.accent : ended ? colors.textSecondary : colors.primary;
   return (
     <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
       {still ? (

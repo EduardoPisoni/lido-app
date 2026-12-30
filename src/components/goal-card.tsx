@@ -126,7 +126,7 @@ export function GoalProgressCard({
           {`${formatPeriod(goal)}${ended ? ' · Encerrada' : ''}`}
         </Text>
       ) : null}
-      <ProgressBar goal value={goal.booksRead / goal.booksTarget} />
+      <ProgressBar goal ended={ended} value={goal.booksRead / goal.booksTarget} />
       <Progress done={goal.booksRead} target={formatBooks(goal.booksTarget)} />
       {ended ? (
         goal.booksRead >= goal.booksTarget ? (
@@ -141,7 +141,7 @@ export function GoalProgressCard({
       )}
       {goal.pagesTarget ? (
         <>
-          <ProgressBar goal value={goal.pagesRead / goal.pagesTarget} />
+          <ProgressBar goal ended={ended} value={goal.pagesRead / goal.pagesTarget} />
           <Progress done={goal.pagesRead} target={formatPages(goal.pagesTarget)} />
           {goal.pagesRead >= goal.pagesTarget ? <GoalReached /> : null}
         </>

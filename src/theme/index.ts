@@ -1,6 +1,6 @@
 import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
-import { useColorScheme } from 'react-native';
 
+import { useAppColorScheme } from './color-scheme';
 import { Colors, type Palette } from './colors';
 
 export * from './colors';
@@ -11,12 +11,12 @@ export * from './typography';
  * celular, a não ser que a pessoa escolha um tema em Ajustes (`src/lib/theme-choice.ts`).
  */
 export function useColors(): Palette {
-  const scheme = useColorScheme();
+  const scheme = useAppColorScheme();
   return scheme === 'dark' ? Colors.dark : Colors.light;
 }
 
 export function useIsDark(): boolean {
-  return useColorScheme() === 'dark';
+  return useAppColorScheme() === 'dark';
 }
 
 /** Tema da navegação (cabeçalhos, abas, fundo entre telas). */

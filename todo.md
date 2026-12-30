@@ -37,8 +37,14 @@ Em ordem de prioridade.
   - Backup e dados: backup, importar do Goodreads, exportar em CSV e dados
 - [x] Adicionar a configuração de tema claro/escuro
   - Sugestão: três opções, Sistema (padrão), Claro e Escuro, para não perder o comportamento atual de seguir o celular
+- [x] Trocar tema está com delay
+  - Primeiro a sessão atualiza e depois o app inteiro
 
 ## 5. Separador de anos na Estante
 - [x] Mostrar o separador de anos também em "Todos"
   - Hoje ele só aparece em "Lidos", na ordem "Mais recentes"
   - Sugestão: "Lendo" e "Quero ler" no topo, e os demais agrupados pelo ano de término
+- [x] Permitir "ligar/desligar" esse separador
+
+## 6. Metas
+- [x] Metas expiradas devem ter o progresso em cinza e não em verde para indicar que não terá continuidade
