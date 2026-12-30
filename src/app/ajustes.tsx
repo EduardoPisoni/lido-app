@@ -73,9 +73,9 @@ export default function SettingsScreen() {
       <ExportCard />
       <Accordion title="Dados" summary="Tudo fica salvo só neste celular.">
         <Text color="textSecondary">
-          Ao buscar um livro, só o texto da busca é enviado ao Google Books ou à Open Library. Os
-          dados de exemplo servem para testar as estatísticas antes de você ter seu próprio
-          histórico.
+          Ao buscar um livro, só o texto da busca é enviado ao Google Books ou à Open Library. Ao
+          abrir, o app consulta o Expo para receber atualizações, sem enviar seu histórico. Os dados
+          de exemplo servem para testar as estatísticas antes de você ter seu próprio histórico.
         </Text>
         <Button label="Política de privacidade" variant="secondary" onPress={openPrivacyPolicy} />
         <Button label="Carregar dados de exemplo" variant="secondary" onPress={confirmSample} />

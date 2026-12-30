@@ -1,6 +1,6 @@
 # Política de privacidade do Lido
 
-Última atualização: 27 de dezembro de 2026
+Última atualização: 29 de dezembro de 2026
 
 O Lido (`com.eduardopisoni.lido`) é um aplicativo de controle de leitura desenvolvido por Eduardo Pisoni. Esta política explica quais dados o aplicativo usa e para onde eles vão.
 
@@ -8,7 +8,7 @@ O Lido (`com.eduardopisoni.lido`) é um aplicativo de controle de leitura desenv
 
 - O Lido não tem conta de usuário, anúncios nem ferramentas de rastreamento.
 - O seu histórico de leitura fica salvo no seu celular. O desenvolvedor não tem acesso a ele.
-- O aplicativo usa a internet para buscar livros, capas e sinopses.
+- O aplicativo usa a internet para buscar livros, capas e sinopses e para receber atualizações.
 
 ## Dados salvos no celular
 
@@ -21,6 +21,8 @@ O Lido guarda no aparelho o que você registra: livros, leituras, sessões (data
 - Google: https://policies.google.com/privacy
 - Open Library (Internet Archive): https://archive.org/about/terms
 
+**Atualizações do aplicativo.** Ao abrir, o Lido consulta o Expo, serviço que entrega correções do aplicativo pela internet. Essa consulta envia um identificador aleatório da instalação, a versão do aplicativo e da atualização em uso e o endereço IP. Se uma atualização falhar, ela pode incluir também a mensagem do erro. O identificador não vem do aparelho nem de uma conta, e o seu histórico de leitura não é enviado. O Expo usa esses dados em nome do desenvolvedor, para entregar as atualizações e contar instalações e falhas. A conexão é criptografada (HTTPS). Saiba mais em https://expo.dev/privacy-explained.
+
 **Backup do Android.** Se o backup do Google estiver ativado no seu celular, o Android pode guardar uma cópia dos dados do aplicativo na sua conta Google. Você controla isso nas configurações do aparelho, e o desenvolvedor não tem acesso a essa cópia.
 
 **Arquivos que você compartilha.** Backups, planilhas CSV e a imagem do resumo do ano só saem do celular quando você escolhe compartilhá-los, e vão para o destino que você escolher.
@@ -31,7 +33,7 @@ Se você ativar o lembrete diário, o Lido pede permissão para mostrar notifica
 
 ## Retenção e exclusão
 
-Os dados ficam no celular até você apagá-los. Para isso, use **Ajustes > Dados > Apagar todos os dados** ou desinstale o aplicativo. Se o backup do Google estiver ativado, a cópia pode ser apagada nas configurações da sua conta Google. O desenvolvedor não guarda dados seus e, por isso, não tem o que excluir.
+Os dados ficam no celular até você apagá-los. Para isso, use **Ajustes > Dados > Apagar todos os dados** ou desinstale o aplicativo. Se o backup do Google estiver ativado, a cópia pode ser apagada nas configurações da sua conta Google. O desenvolvedor não recebe o seu histórico de leitura. Os registros das consultas de atualização ficam com o Expo, ligados apenas ao identificador aleatório da instalação, e não ao seu nome ou e-mail.
 
 ## Contato
 
