@@ -73,7 +73,7 @@ export default function PickGoalBookScreen() {
             </Text>
             <Button
               label="Adicionar livro"
-              icon="add"
+              icon="book-outline"
               onPress={() =>
                 router.replace({ pathname: '/livro/buscar', params: { status: 'reading' } })
               }

@@ -51,6 +51,7 @@ function NoteForm({
   const [kind, setKind] = useState<NoteKind>(note?.kind ?? 'note');
   const [text, setText] = useState(note?.text ?? '');
   const [pageText, setPageText] = useState(note?.page ? String(note.page) : '');
+  const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<{ text?: string; page?: string }>({});
 
   const close = () => {
@@ -70,6 +71,7 @@ function NoteForm({
     setErrors(next);
     if (next.text || next.page) return;
 
+    setSubmitted(true);
     const input = { kind, text: trimmed, page };
     if (note) updateNote(db, note.id, input);
     else createNote(db, bookId, input);
@@ -122,6 +124,7 @@ function NoteForm({
         label={note ? 'Salvar alterações' : 'Salvar anotação'}
         icon="checkmark"
         onPress={save}
+        disabled={submitted}
       />
       {note ? (
         <Button

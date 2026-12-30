@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, StyleSheet, View } from 'react-native';
+import { FlatList, Keyboard, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CatalogBookCard } from '@/components/catalog-book-card';
@@ -17,7 +17,7 @@ import {
 import { openCatalogBook } from '@/lib/catalog-actions';
 import { formatNumber } from '@/lib/format';
 import { splitMatches } from '@/lib/search-match';
-import { Spacing, useColors } from '@/theme';
+import { Spacing } from '@/theme';
 
 type SearchState =
   | { phase: 'idle' | 'loading' | 'error' }
@@ -30,7 +30,6 @@ const SOURCE_NAMES = { google: 'Google Books', openlibrary: 'Open Library' };
 export default function SearchBookScreen() {
   const { status } = useLocalSearchParams<{ status?: string }>();
   const insets = useSafeAreaInsets();
-  const colors = useColors();
   const shelved = useDbQuery((db) => getShelvedBooks(db));
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ phase: 'idle' });
@@ -117,7 +116,7 @@ export default function SearchBookScreen() {
             autoCorrect={false}
             autoFocus
           />
-          <Button label="Buscar" icon="search" onPress={search} disabled={state.phase === 'loading'} />
+          <Button label="Buscar" icon="search" onPress={search} loading={state.phase === 'loading'} />
           {/* Sem o livro certo, o botão vai em destaque para o aviso abaixo. */}
           {noMatch ? null : (
             <Button
@@ -127,9 +126,6 @@ export default function SearchBookScreen() {
               onPress={openManualForm}
             />
           )}
-          {state.phase === 'loading' ? (
-            <ActivityIndicator color={colors.primary} accessibilityLabel="Buscando" />
-          ) : null}
           {state.phase === 'error' ? (
             <Text color="textSecondary" accessibilityLiveRegion="polite">
               Não foi possível buscar agora. Confira sua conexão e tente de novo, ou cadastre o

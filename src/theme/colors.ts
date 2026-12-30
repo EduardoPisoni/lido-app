@@ -35,6 +35,8 @@ export type Palette = {
   trendDown: string;
   /** Destaque em gráficos e conquistas */
   accent: string;
+  /** Estrelas que faltam para a nota máxima: preenchidas, mas apagadas nos dois temas */
+  starEmpty: string;
   /** Texto na cor de destaque (com contraste suficiente) */
   accentText: string;
   /** Fundo amarelo-claro de avisos que pedem atenção (lembrete da sequência em Hoje) */
@@ -76,6 +78,7 @@ export const Colors: { light: Palette; dark: Palette } = {
     trendUp: '#2F7D4A',
     trendDown: '#C0392B',
     accent: '#E0A243',
+    starEmpty: '#D6D1C8',
     accentText: '#8A5A12',
     accentSoft: '#FDF1DC',
     accentGlow: 'rgba(224, 162, 67, 0.55)',
@@ -110,6 +113,7 @@ export const Colors: { light: Palette; dark: Palette } = {
     trendUp: '#8FD19E',
     trendDown: '#F2A8A3',
     accent: '#E0A243',
+    starEmpty: '#4A4A4E',
     accentText: '#E8B865',
     // No escuro, um amarelo claro ofuscaria: fica um tom quente e escuro, com o mesmo brilho.
     accentSoft: '#3A3122',

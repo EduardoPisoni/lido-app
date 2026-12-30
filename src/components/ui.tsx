@@ -4,6 +4,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -41,6 +42,26 @@ type TextProps = RNTextProps & {
 export function Text({ variant = 'body', color = 'text', style, ...rest }: TextProps) {
   const colors = useColors();
   return <RNText style={[Typography[variant], { color: colors[color] }, style]} {...rest} />;
+}
+
+/**
+ * Título pequeno com ícone, acima de um grupo de cartões. É irmão dos cartões, e
+ * não um contêiner, para acompanhar a animação dos `Accordion` ao abrir e fechar.
+ */
+export function SectionTitle({ title, icon }: { title: string; icon: IconName }) {
+  const colors = useColors();
+  return (
+    <Animated.View
+      layout={LinearTransition.duration(ACCORDION_MS)}
+      accessible
+      accessibilityRole="header"
+      style={styles.sectionTitle}>
+      <Ionicons name={icon} size={16} color={colors.textSecondary} />
+      <Text variant="captionStrong" color="textSecondary">
+        {title}
+      </Text>
+    </Animated.View>
+  );
 }
 
 /** Título e subtítulo no topo de uma tela. */
@@ -170,11 +191,22 @@ type ButtonProps = Omit<PressableProps, 'style'> & {
   variant?: 'primary' | 'secondary' | 'danger' | 'dangerOutline';
   /** Ícone antes do texto, na mesma cor dele (ex.: `trash-outline` nos de excluir) */
   icon?: IconName;
+  /** Ação em andamento: bloqueia o botão e troca o ícone por um indicador girando */
+  loading?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ label, variant = 'primary', icon, style, ...rest }: ButtonProps) {
+export function Button({
+  label,
+  variant = 'primary',
+  icon,
+  loading = false,
+  disabled,
+  style,
+  ...rest
+}: ButtonProps) {
   const colors = useColors();
+  const blocked = loading || !!disabled;
   const look = {
     primary: { box: { backgroundColor: colors.primary }, text: colors.onPrimary },
     secondary: {
@@ -191,9 +223,21 @@ export function Button({ label, variant = 'primary', icon, style, ...rest }: But
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.button, look.box, pressed && { opacity: 0.8 }, style]}
+      aria-busy={loading}
+      disabled={blocked}
+      style={({ pressed }) => [
+        styles.button,
+        look.box,
+        pressed && { opacity: 0.8 },
+        blocked && { opacity: 0.5 },
+        style,
+      ]}
       {...rest}>
-      {icon ? <Ionicons name={icon} size={20} color={look.text} /> : null}
+      {loading ? (
+        <ActivityIndicator size={20} color={look.text} />
+      ) : icon ? (
+        <Ionicons name={icon} size={20} color={look.text} />
+      ) : null}
       <RNText style={[Typography.bodyStrong, { color: look.text, textAlign: 'center' }]}>
         {label}
       </RNText>
@@ -413,6 +457,7 @@ export function StatValue({ value, icon }: { value: string | number; icon?: Icon
  * Número grande com legenda, usado nos resumos de estatística. `icon` vai ao
  * lado do número e diz do que ele é (páginas, horas...). `detail` vai numa
  * linha abaixo da legenda; `trend` pinta essa linha de verde (alta) ou vermelho (queda).
+ * `achievement` comemora uma conquista, na cor de destaque.
  * `description` explica como o número é calculado. `wide` ocupa a linha inteira.
  */
 export function StatTile({
@@ -421,6 +466,7 @@ export function StatTile({
   icon,
   detail,
   trend,
+  achievement,
   description,
   wide = false,
 }: {
@@ -429,6 +475,7 @@ export function StatTile({
   icon?: IconName;
   detail?: string;
   trend?: 'up' | 'down';
+  achievement?: string;
   description?: string;
   wide?: boolean;
 }) {
@@ -445,6 +492,11 @@ export function StatTile({
           color="textSecondary"
           style={trend && { color: trend === 'up' ? colors.trendUp : colors.trendDown }}>
           {detail}
+        </Text>
+      ) : null}
+      {achievement ? (
+        <Text variant="captionStrong" color="accentText">
+          {achievement}
         </Text>
       ) : null}
       {description ? <Description>{description}</Description> : null}
@@ -530,6 +582,12 @@ const styles = StyleSheet.create({
   screenHeader: {
     gap: Spacing.xs,
     marginBottom: Spacing.sm,
+  },
+  sectionTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginTop: Spacing.sm,
   },
   card: {
     borderRadius: Radius.md,

@@ -24,19 +24,24 @@ import { getQuoteOfTheDay } from '@/db/notes';
 import {
   getCurrentReadings,
   getRecentPace,
+  getReadingDays,
   getStreakStatus,
   getYearSummary,
   type CurrentReading,
 } from '@/db/stats';
-import { RECENT_DAYS, bookGoalPlan, forecastFinish } from '@/db/stats-math';
+import { RECENT_DAYS, bookGoalPlan, forecastFinish, longestStreak } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatAverage, formatNumber, formatPages } from '@/lib/format';
 import { Radius, Spacing, useColors } from '@/theme';
+
+/** No começo toda sequência é a maior; só vale comemorar a partir daqui. */
+const MIN_RECORD_DAYS = 3;
 
 export default function TodayScreen() {
   const year = new Date().getFullYear();
   const readings = useDbQuery((db) => getCurrentReadings(db));
   const { streak, readToday } = useDbQuery((db) => getStreakStatus(db));
+  const longest = useDbQuery((db) => longestStreak(getReadingDays(db))?.length ?? 0);
   const summary = useDbQuery((db) => getYearSummary(db, year));
   const pace = useDbQuery((db) => getRecentPace(db));
   const today = toLocalDateString(new Date());
@@ -84,6 +89,11 @@ export default function TodayScreen() {
           value={streak}
           icon="flame-outline"
           label={streak === 1 ? 'dia seguido' : 'dias seguidos'}
+          achievement={
+            streak >= MIN_RECORD_DAYS && streak >= longest
+              ? 'Esta é a sua maior sequência!'
+              : undefined
+          }
         />
         {pace === null ? null : (
           <StatTile
@@ -280,7 +290,7 @@ function EmptyReading() {
       </Text>
       <Button
         label="Adicionar livro"
-        icon="add"
+        icon="book-outline"
         onPress={() => router.push({ pathname: '/livro/buscar', params: { status: 'reading' } })}
       />
       <Button label="Ir para a Estante" variant="secondary" onPress={() => router.navigate('/estante')} />

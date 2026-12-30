@@ -7,10 +7,13 @@ import {
   ImportCard,
   LocationsCard,
   ReminderCard,
+  ThemeCard,
 } from '@/components/settings-cards';
-import { Accordion, Button, Text } from '@/components/ui';
+import { Accordion, Button, SectionTitle, Text } from '@/components/ui';
 import { db } from '@/db/client';
+import { getCustomLocations } from '@/db/locations';
 import { clearAllData, seedSampleData } from '@/db/seed';
+import { useDbQuery } from '@/db/use-db-query';
 import { resetWelcome } from '@/lib/welcome';
 
 /** Endereço também informado no Play Console. */
@@ -18,6 +21,8 @@ const PRIVACY_POLICY_URL =
   'https://github.com/EduardoPisoni/lido-app/blob/main/docs/privacidade.md';
 
 export default function SettingsScreen() {
+  const hasLocations = useDbQuery((db) => getCustomLocations(db).length > 0);
+
   const confirmClear = () =>
     Alert.alert('Apagar todos os dados?', 'Livros, leituras, sessões, anotações e metas serão apagados.', [
       { text: 'Cancelar', style: 'cancel' },
@@ -48,8 +53,21 @@ export default function SettingsScreen() {
 
   return (
     <FormScreen>
+      <SectionTitle title="Tema" icon="contrast-outline" />
+      <ThemeCard />
+
+      <SectionTitle title="Notificações" icon="notifications-outline" />
       <ReminderCard />
-      <LocationsCard />
+
+      {/* Sem locais criados, o cartão não aparece e a seção ficaria vazia. */}
+      {hasLocations ? (
+        <>
+          <SectionTitle title="Leitura" icon="book-outline" />
+          <LocationsCard />
+        </>
+      ) : null}
+
+      <SectionTitle title="Backup e dados" icon="server-outline" />
       <BackupCard />
       <ImportCard />
       <ExportCard />

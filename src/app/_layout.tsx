@@ -5,11 +5,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback } from 'react';
 
 import { DatabaseProvider } from '@/db/provider';
+import { restoreTheme } from '@/lib/theme-choice';
 import { useWelcomeDone } from '@/lib/welcome';
 import { Typography, fontAssets, useColors, useIsDark, useNavigationTheme } from '@/theme';
 
 // Mantém a tela de abertura até as fontes e o banco estarem prontos.
 SplashScreen.preventAutoHideAsync();
+restoreTheme();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);

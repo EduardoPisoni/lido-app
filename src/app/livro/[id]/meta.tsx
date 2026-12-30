@@ -44,6 +44,7 @@ function GoalForm({ book, sessions }: { book: ReadingDetails; sessions: Existing
   const [deadline, setDeadline] = useState<DeadlineKind>(
     book.goalUntil ? 'date' : book.goalDays ? 'days' : 'none',
   );
+  const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
 
   const today = toLocalDateString(new Date());
@@ -83,11 +84,13 @@ function GoalForm({ book, sessions }: { book: ReadingDetails; sessions: Existing
     }
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
+    setSubmitted(true);
     setReadingGoal(db, book.readingId, goal);
     close();
   };
 
   const remove = () => {
+    setSubmitted(true);
     setReadingGoal(db, book.readingId, { pagesPerDay: null, days: null, until: null });
     close();
   };
@@ -145,9 +148,15 @@ function GoalForm({ book, sessions }: { book: ReadingDetails; sessions: Existing
         />
       ) : null}
       <GoalPreview goal={goal} book={book} sessions={sessions} />
-      <Button label="Salvar meta" icon="checkmark" onPress={save} />
+      <Button label="Salvar meta" icon="checkmark" onPress={save} disabled={submitted} />
       {book.goalPagesPerDay !== null || book.goalDays !== null || book.goalUntil !== null ? (
-        <Button label="Remover meta" variant="danger" icon="trash-outline" onPress={remove} />
+        <Button
+          label="Remover meta"
+          variant="danger"
+          icon="trash-outline"
+          onPress={remove}
+          disabled={submitted}
+        />
       ) : null}
     </FormScreen>
   );

@@ -19,6 +19,7 @@ export default function WelcomeScreen() {
   const year = suggestedGoalYear(today);
   const upcoming = yearPeriod(year).startsOn > today;
   const [booksText, setBooksText] = useState('');
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string>();
 
   const finish = (withBook: boolean) => {
@@ -27,6 +28,7 @@ export default function WelcomeScreen() {
       setError('A meta precisa ser de pelo menos 1 livro. Deixe em branco para pular.');
       return;
     }
+    setSubmitted(true);
     if (booksTarget > 0) {
       saveGoal(db, { ...yearPeriod(year), title: null, booksTarget, pagesTarget: null });
     }
@@ -68,11 +70,16 @@ export default function WelcomeScreen() {
           cadastrar à mão.
         </Text>
         <View style={styles.actions}>
-          <Button label="Buscar meu livro atual" onPress={() => finish(true)} />
+          <Button
+            label="Buscar meu livro atual"
+            onPress={() => finish(true)}
+            disabled={submitted}
+          />
           <Button
             label="Começar sem livro"
             variant="secondary"
             onPress={() => finish(false)}
+            disabled={submitted}
           />
         </View>
       </Card>

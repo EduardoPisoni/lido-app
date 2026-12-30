@@ -35,6 +35,7 @@ import {
   buildShelfRows,
   filterShelf,
   groupByFinishYear,
+  groupByStatusAndYear,
   SHELF_SORTS,
   sortShelf,
   SORT_LABELS,
@@ -82,11 +83,13 @@ export default function ShelfScreen() {
   const gridItemWidth = (available - Spacing.md * (columns - 1)) / columns;
 
   const visible = sortShelf(filterShelf(items, query), sort);
-  // Em "Lidos", na ordem por data, os livros ficam separados pelo ano em que terminaram.
+  // Na ordem por data, "Todos" e "Lidos" ficam separados pelo ano em que os livros terminaram.
   const groups =
-    status === 'read' && sort === 'recent'
-      ? groupByFinishYear(visible)
-      : [{ title: null, items: visible }];
+    sort === 'recent' && status === 'all'
+      ? groupByStatusAndYear(visible)
+      : sort === 'recent' && status === 'read'
+        ? groupByFinishYear(visible)
+        : [{ title: null, items: visible }];
   const rows = buildShelfRows(groups, columns);
   const total = READING_STATUSES.reduce((sum, s) => sum + counts[s], 0);
   const countOf = (filter: ShelfFilter) => (filter === 'all' ? total : counts[filter]);
@@ -143,7 +146,7 @@ export default function ShelfScreen() {
             <ScreenHeader title="Estante" />
             <Button
               label="Adicionar livro"
-              icon="add"
+              icon="book-outline"
               onPress={() =>
                 router.push({
                   pathname: '/livro/buscar',

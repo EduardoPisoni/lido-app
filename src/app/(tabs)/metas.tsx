@@ -24,7 +24,7 @@ export default function GoalsScreen() {
 
   return (
     <Screen title="Metas">
-      <Button label="Nova meta" icon="add" onPress={() => router.push('/meta')} />
+      <Button label="Nova meta" icon="flag-outline" onPress={() => router.push('/meta')} />
       <Button
         label="Nova meta de um livro"
         variant="secondary"

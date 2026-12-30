@@ -69,7 +69,7 @@ export default function YearReviewScreen() {
       <Button
         label="Compartilhar imagem"
         icon="share-outline"
-        disabled={busy}
+        loading={busy}
         onPress={share}
         style={{ width }}
       />

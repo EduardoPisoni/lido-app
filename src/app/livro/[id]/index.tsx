@@ -64,6 +64,8 @@ export default function BookScreen() {
   const book = useDbQuery((db) => getReadingDetails(db, Number(id)));
   const sessions = useDbQuery((db) => getReadingSessions(db, Number(id)));
   const statusOptions = useStatusOptions();
+  // Guarda de qual leitura saiu a releitura, para um toque duplo não criar duas.
+  const [rereadFrom, setRereadFrom] = useState<number | null>(null);
 
   if (!book) return <BookNotFound />;
 
@@ -224,9 +226,11 @@ export default function BookScreen() {
           label="Começar releitura"
           variant="secondary"
           icon="refresh-outline"
-          onPress={() =>
-            router.replace({ pathname: '/livro/[id]', params: { id: startReread(db, book) } })
-          }
+          disabled={rereadFrom === book.readingId}
+          onPress={() => {
+            setRereadFrom(book.readingId);
+            router.replace({ pathname: '/livro/[id]', params: { id: startReread(db, book) } });
+          }}
         />
       ) : null}
       <Button

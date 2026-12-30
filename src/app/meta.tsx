@@ -78,6 +78,7 @@ function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
   );
   const [startText, setStartText] = useState(formatDateBr(goal?.startsOn ?? today));
   const [endText, setEndText] = useState(goal ? formatDateBr(goal.endsOn) : '');
+  const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
   // Por meses, a meta que já existia fora do ano mantém o início; as outras começam hoje.
@@ -126,6 +127,7 @@ function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
     }
     setErrors(found);
     if (!period || Object.values(found).some(Boolean)) return;
+    setSubmitted(true);
     saveGoal(
       db,
       { ...period, title: title.trim() || null, booksTarget, pagesTarget },
@@ -207,7 +209,7 @@ function GoalForm({ goal, today }: { goal: Goal | null; today: string }) {
         keyboardType="number-pad"
         maxLength={6}
       />
-      <Button label="Salvar meta" icon="checkmark" onPress={save} />
+      <Button label="Salvar meta" icon="checkmark" onPress={save} disabled={submitted} />
       {goal ? (
         <Button
           label="Excluir meta"

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Linking, StyleSheet, View } from 'react-native';
 
-import { Accordion, Button, IconButton, Text, TextField } from '@/components/ui';
+import { Accordion, Button, Card, ChipGroup, IconButton, Text, TextField } from '@/components/ui';
 import { db } from '@/db/client';
 import {
   BackupError,
@@ -30,7 +30,21 @@ import {
 import { ImportError, parseGoodreadsCsv } from '@/lib/goodreads';
 import { canNotify, disableReminder, enableReminder, getReminderTime } from '@/lib/reminder';
 import { pickTextFile, shareBackupFile, shareCsv } from '@/lib/share-file';
+import { THEME_OPTIONS, useThemeChoice } from '@/lib/theme-choice';
 import { Spacing } from '@/theme';
+
+/** Tema claro, escuro ou o mesmo do celular. */
+export function ThemeCard() {
+  const [choice, setChoice] = useThemeChoice();
+  return (
+    <Card>
+      <ChipGroup options={THEME_OPTIONS} value={choice} onChange={setChoice} />
+      <Text variant="caption" color="textSecondary">
+        Em Sistema, o app acompanha o modo claro ou escuro do celular.
+      </Text>
+    </Card>
+  );
+}
 
 /** Notificação diária para lembrar de ler. */
 export function ReminderCard() {
@@ -38,7 +52,7 @@ export function ReminderCard() {
   const [time, setTime] = useState(active ?? '20:00');
   const [error, setError] = useState<string>();
   const [blocked, setBlocked] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'enable' | 'disable' | null>(null);
 
   // A permissão pode mudar nos ajustes do celular, fora do app.
   useEffect(() => {
@@ -53,14 +67,14 @@ export function ReminderCard() {
     return () => subscription.remove();
   }, [active, blocked]);
 
-  const run = async (action: () => Promise<void>) => {
-    setBusy(true);
+  const run = async (name: 'enable' | 'disable', action: () => Promise<void>) => {
+    setBusy(name);
     try {
       await action();
     } catch {
       Alert.alert('Não foi possível mudar o lembrete', 'Tente de novo em instantes.');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -68,7 +82,7 @@ export function ReminderCard() {
     const parsed = parseTime(time);
     setError(parsed ? undefined : 'Horário inválido. Use o formato HH:MM, como 20:30.');
     if (!parsed) return;
-    run(async () => {
+    run('enable', async () => {
       const allowed = await enableReminder(parsed);
       setBlocked(!allowed);
       if (allowed) setActive(parsed);
@@ -76,7 +90,7 @@ export function ReminderCard() {
   };
 
   const disable = () =>
-    run(async () => {
+    run('disable', async () => {
       await disableReminder();
       setActive(null);
       setBlocked(false);
@@ -119,7 +133,8 @@ export function ReminderCard() {
         label={active ? 'Mudar horário' : 'Ativar lembrete'}
         icon="notifications-outline"
         onPress={enable}
-        disabled={busy}
+        loading={busy === 'enable'}
+        disabled={busy !== null}
       />
       {active ? (
         <Button
@@ -127,7 +142,8 @@ export function ReminderCard() {
           variant="secondary"
           icon="notifications-off-outline"
           onPress={disable}
-          disabled={busy}
+          loading={busy === 'disable'}
+          disabled={busy !== null}
         />
       ) : null}
     </Accordion>
@@ -174,10 +190,10 @@ export function LocationsCard() {
 
 /** Backup completo em um arquivo, para restaurar neste ou em outro celular. */
 export function BackupCard() {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'save' | 'restore' | null>(null);
 
   const save = async () => {
-    setBusy(true);
+    setBusy('save');
     try {
       const backup = createBackup(db);
       await shareBackupFile(
@@ -187,12 +203,12 @@ export function BackupCard() {
     } catch {
       Alert.alert('Não foi possível fazer o backup', 'Tente de novo em instantes.');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const restore = async () => {
-    setBusy(true);
+    setBusy('restore');
     try {
       const picked = await pickTextFile();
       if (!picked) return;
@@ -202,7 +218,7 @@ export function BackupCard() {
     } catch (error) {
       showBackupError(error);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -214,12 +230,19 @@ export function BackupCard() {
         Guarde o arquivo fora do celular, por exemplo no Google Drive ou no seu e-mail. Para
         recuperar, toque em Restaurar e escolha o arquivo.
       </Text>
-      <Button label="Fazer backup" icon="cloud-upload-outline" disabled={busy} onPress={save} />
+      <Button
+        label="Fazer backup"
+        icon="cloud-upload-outline"
+        loading={busy === 'save'}
+        disabled={busy !== null}
+        onPress={save}
+      />
       <Button
         label="Restaurar backup"
         variant="secondary"
         icon="cloud-download-outline"
-        disabled={busy}
+        loading={busy === 'restore'}
+        disabled={busy !== null}
         onPress={restore}
       />
     </Accordion>
@@ -303,7 +326,7 @@ export function ImportCard() {
         label="Escolher arquivo do Goodreads"
         variant="secondary"
         icon="document-text-outline"
-        disabled={busy}
+        loading={busy}
         onPress={pick}
       />
     </Accordion>
@@ -368,20 +391,21 @@ function confirmImport({ toAdd, duplicates }: ImportPlan, invalidRows: number) {
 
 /** Exportação dos dados em CSV. */
 export function ExportCard() {
-  const [busy, setBusy] = useState(false);
+  /** Nome do arquivo que está sendo exportado */
+  const [busy, setBusy] = useState<string | null>(null);
 
   const share = async (name: string, { content, rowCount }: CsvExport) => {
     if (rowCount === 0) {
       Alert.alert('Nada para exportar', 'Adicione livros e registre leituras primeiro.');
       return;
     }
-    setBusy(true);
+    setBusy(name);
     try {
       await shareCsv(`lido-${name}-${toLocalDateString(new Date())}.csv`, content);
     } catch {
       Alert.alert('Não foi possível exportar', 'Tente de novo em instantes.');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -393,21 +417,24 @@ export function ExportCard() {
         label="Exportar leituras"
         variant="secondary"
         icon="share-outline"
-        disabled={busy}
+        loading={busy === 'leituras'}
+        disabled={busy !== null}
         onPress={() => share('leituras', exportSessions(db))}
       />
       <Button
         label="Exportar livros"
         variant="secondary"
         icon="share-outline"
-        disabled={busy}
+        loading={busy === 'livros'}
+        disabled={busy !== null}
         onPress={() => share('livros', exportBooks(db))}
       />
       <Button
         label="Exportar anotações"
         variant="secondary"
         icon="share-outline"
-        disabled={busy}
+        loading={busy === 'anotacoes'}
+        disabled={busy !== null}
         onPress={() => share('anotacoes', exportNotes(db))}
       />
     </Accordion>

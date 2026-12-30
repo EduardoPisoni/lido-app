@@ -37,9 +37,9 @@ export function StarRating({
           onPress={() => onChange(star === value ? null : star)}
           style={styles.star}>
           <Ionicons
-            name={star <= rating ? 'star' : 'star-outline'}
+            name="star"
             size={32}
-            color={star <= rating ? colors.accent : colors.textSecondary}
+            color={star <= rating ? colors.accent : colors.starEmpty}
           />
         </Pressable>
       ))}
@@ -55,9 +55,9 @@ export function Stars({ value }: { value: number }) {
       {[1, 2, 3, 4, 5].map((star) => (
         <Ionicons
           key={star}
-          name={star <= value ? 'star' : 'star-outline'}
+          name="star"
           size={14}
-          color={star <= value ? colors.accent : colors.textSecondary}
+          color={star <= value ? colors.accent : colors.starEmpty}
         />
       ))}
     </View>
