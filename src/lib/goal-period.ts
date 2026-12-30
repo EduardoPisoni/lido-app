@@ -24,6 +24,14 @@ export function suggestedGoalYear(today: string): number {
   return today.slice(5, 7) === '12' ? year + 1 : year;
 }
 
+/** Último dia de janeiro em que Hoje ainda deseja feliz ano novo. */
+const LAST_GREETING_DAY = '01-07';
+
+/** O ano a comemorar em `today`: de 01/01 até 07/01. Fora disso, `null`. */
+export function newYearToGreet(today: string): number | null {
+  return today.slice(5) <= LAST_GREETING_DAY ? Number(today.slice(0, 4)) : null;
+}
+
 /** `months` meses a partir de `startsOn`: 3 meses desde 10/01 vão até 09/04. */
 export function monthsPeriod(startsOn: string, months: number): Period {
   const [year, month, day] = startsOn.split('-').map(Number);

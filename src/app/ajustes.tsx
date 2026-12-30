@@ -15,6 +15,7 @@ import { getCustomLocations } from '@/db/locations';
 import { clearAllData, seedSampleData } from '@/db/seed';
 import { useDbQuery } from '@/db/use-db-query';
 import { appVersionLabel } from '@/lib/app-version';
+import { resetNewYear } from '@/lib/new-year';
 import { resetWelcome } from '@/lib/welcome';
 
 /** Endereço também informado no Play Console. */
@@ -87,7 +88,14 @@ export default function SettingsScreen() {
           onPress={confirmClear}
         />
         {__DEV__ ? (
-          <Button label="Ver boas-vindas de novo" variant="secondary" onPress={resetWelcome} />
+          <>
+            <Button label="Ver boas-vindas de novo" variant="secondary" onPress={resetWelcome} />
+            <Button
+              label="Ver card de ano novo de novo"
+              variant="secondary"
+              onPress={resetNewYear}
+            />
+          </>
         ) : null}
       </Accordion>
 

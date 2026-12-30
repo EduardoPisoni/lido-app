@@ -39,7 +39,7 @@ export type Palette = {
   starEmpty: string;
   /** Texto na cor de destaque (com contraste suficiente) */
   accentText: string;
-  /** Fundo amarelo-claro de avisos que pedem atenção (lembrete da sequência em Hoje) */
+  /** Fundo amarelo-claro de avisos que pedem atenção ou destaque (sequência e ano novo em Hoje) */
   accentSoft: string;
   /** Brilho em volta desses avisos */
   accentGlow: string;

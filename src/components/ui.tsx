@@ -333,7 +333,8 @@ function Chip({
 
 /**
  * Botão só com ícone, do tamanho mínimo de toque (44 pt). Com `small`, é desenhado
- * menor, para dentro de cartões, mas a área de toque continua a mesma.
+ * menor, para dentro de cartões, mas a área de toque continua a mesma. Com
+ * `plain`, fica só o ícone, sem fundo nem borda.
  */
 export function IconButton({
   icon,
@@ -341,6 +342,7 @@ export function IconButton({
   onPress,
   selected = false,
   small = false,
+  plain = false,
 }: {
   icon: IconName;
   /** Lido pelo leitor de tela */
@@ -348,6 +350,7 @@ export function IconButton({
   onPress: () => void;
   selected?: boolean;
   small?: boolean;
+  plain?: boolean;
 }) {
   const colors = useColors();
   return (
@@ -364,11 +367,12 @@ export function IconButton({
           backgroundColor: selected ? colors.primary : colors.surface,
           borderColor: selected ? colors.primary : colors.border,
         },
-        pressed && { opacity: 0.8 },
+        plain && { backgroundColor: 'transparent', borderColor: 'transparent' },
+        pressed && { opacity: plain ? 0.5 : 0.8 },
       ]}>
       <Ionicons
         name={icon}
-        size={small ? 16 : 20}
+        size={small && !plain ? 16 : 20}
         color={selected ? colors.onPrimary : colors.text}
       />
     </Pressable>

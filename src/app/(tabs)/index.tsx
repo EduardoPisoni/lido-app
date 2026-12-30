@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewProps } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 
 import { TodayGoal } from '@/components/book-goal-card';
@@ -12,6 +12,7 @@ import { QuoteItem } from '@/components/quote-item';
 import {
   Button,
   Card,
+  IconButton,
   ProgressBar,
   Screen,
   StatTile,
@@ -19,7 +20,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { toLocalDateString } from '@/db/dates';
-import { getActiveGoals, getJustEndedGoals } from '@/db/goals';
+import { getActiveGoals, getGoalsForYear, getJustEndedGoals } from '@/db/goals';
 import { getQuoteOfTheDay } from '@/db/notes';
 import {
   getCurrentReadings,
@@ -31,7 +32,9 @@ import {
 } from '@/db/stats';
 import { RECENT_DAYS, bookGoalPlan, forecastFinish, longestStreak } from '@/db/stats-math';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatAverage, formatNumber, formatPages } from '@/lib/format';
+import { formatAverage, formatBooks, formatNumber, formatPages } from '@/lib/format';
+import { goalTitle, newYearToGreet } from '@/lib/goal-period';
+import { dismissNewYear, useDismissedNewYear } from '@/lib/new-year';
 import { Radius, Spacing, useColors } from '@/theme';
 
 /** No começo toda sequência é a maior; só vale comemorar a partir daqui. */
@@ -47,6 +50,8 @@ export default function TodayScreen() {
   const today = toLocalDateString(new Date());
   const goals = useDbQuery((db) => getActiveGoals(db, today));
   const endedGoals = useDbQuery((db) => getJustEndedGoals(db, today));
+  const newYear = newYearToGreet(today);
+  const dismissedNewYear = useDismissedNewYear();
   const quote = useDbQuery((db) => getQuoteOfTheDay(db));
 
   // Começa no livro da sessão mais recente; a pessoa pode trocar na lista abaixo.
@@ -55,6 +60,8 @@ export default function TodayScreen() {
 
   return (
     <Screen title="Hoje">
+      {newYear === null || newYear === dismissedNewYear ? null : <NewYearCard year={newYear} />}
+
       {current ? (
         <Card>
           <Text variant="caption" color="textSecondary">
@@ -132,6 +139,52 @@ export default function TodayScreen() {
         </Card>
       ) : null}
     </Screen>
+  );
+}
+
+/** Feliz ano novo, com as metas do ano ou, sem nenhuma, o convite para criar uma. */
+function NewYearCard({ year }: { year: number }) {
+  const colors = useColors();
+  const goals = useDbQuery((db) => getGoalsForYear(db, year));
+  const hasGoal = goals.length > 0;
+  const goalsLabel = goals.length === 1 ? 'SUA META DESTE ANO' : 'SUAS METAS DESTE ANO';
+  return (
+    <GlowCard style={styles.newYear}>
+      <View style={styles.newYearHeader}>
+        <Text variant="heading" style={styles.newYearTitle}>{`Feliz ${year}! 🎉`}</Text>
+        <IconButton
+          small
+          plain
+          icon="close"
+          label="Dispensar o cartão de ano novo"
+          onPress={() => dismissNewYear(year)}
+        />
+      </View>
+      <Text color="textSecondary">Que seja um ano de boas leituras! 🥰📚</Text>
+      <View style={styles.goalsLabel}>
+        <Ionicons name="flag-outline" size={16} color={colors.textSecondary} />
+        <Text variant="caption" color="textSecondary">
+          {hasGoal ? goalsLabel : 'COMECE O ANO COM UMA META!'}
+        </Text>
+      </View>
+      {goals.map((goal) => (
+        <View key={goal.id}>
+          <Text variant="bodyStrong">{goalTitle(goal)}</Text>
+          <Text color="textSecondary">
+            {`Ler ${formatBooks(goal.booksTarget)}${
+              goal.pagesTarget ? ` e ${formatPages(goal.pagesTarget)}` : ''
+            }`}
+          </Text>
+        </View>
+      ))}
+      {hasGoal ? null : (
+        <Button
+          label={`Criar meta de ${year}`}
+          icon="flag-outline"
+          onPress={() => router.push('/meta')}
+        />
+      )}
+    </GlowCard>
   );
 }
 
@@ -302,21 +355,31 @@ function EmptyReading() {
 function StreakWarning({ streak }: { streak: number }) {
   const colors = useColors();
   return (
-    <Card
-      style={[
-        styles.warning,
-        {
-          backgroundColor: colors.accentSoft,
-          borderColor: colors.accent,
-          boxShadow: `0 0 16px 2px ${colors.accentGlow}`,
-        },
-      ]}
-      accessibilityRole="alert">
+    <GlowCard style={styles.warning} accessibilityRole="alert">
       <FlickeringFlame size={24} color={colors.accent} />
       <Text style={styles.warningText}>
         {`Leia hoje para manter sua sequência de ${streak === 1 ? '1 dia' : `${formatNumber(streak)} dias`}.`}
       </Text>
-    </Card>
+    </GlowCard>
+  );
+}
+
+/** Cartão amarelo com brilho em volta, para o que merece destaque em Hoje. */
+function GlowCard({ style, ...rest }: ViewProps) {
+  const colors = useColors();
+  return (
+    <Card
+      style={[
+        {
+          backgroundColor: colors.accentSoft,
+          borderColor: colors.accent,
+          borderWidth: 1,
+          boxShadow: `0 0 16px 2px ${colors.accentGlow}`,
+        },
+        style,
+      ]}
+      {...rest}
+    />
   );
 }
 
@@ -330,7 +393,16 @@ const styles = StyleSheet.create({
   forecast: { gap: Spacing.xs },
   forecastLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
   forecastText: { flex: 1 },
-  warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderWidth: 1 },
+  newYear: { marginBottom: Spacing.md },
+  newYearHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  newYearTitle: { flex: 1 },
+  goalsLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
+    marginTop: Spacing.md,
+  },
+  warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   warningText: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
 });

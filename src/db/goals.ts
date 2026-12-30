@@ -76,6 +76,16 @@ export function getGoalsInYear(db: Database, year: number): GoalProgress[] {
     .map((goal) => withProgress(db, goal));
 }
 
+/**
+ * Metas feitas para o ano: as que começam nele ou que o cobrem até o fim. Uma que
+ * só termina no começo do ano é ainda do ano anterior.
+ */
+export function getGoalsForYear(db: Database, year: number): GoalProgress[] {
+  return getGoalsInYear(db, year).filter(
+    (goal) => goal.startsOn >= `${year}-01-01` || goal.endsOn >= `${year}-12-31`,
+  );
+}
+
 /** Cria uma meta ou, com `id`, muda a que existe. */
 export function saveGoal(db: Database, goal: GoalInput, id?: number) {
   if (id === undefined) db.insert(goals).values(goal).run();
