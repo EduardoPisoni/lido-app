@@ -2,54 +2,43 @@
 
 Em ordem de prioridade.
 
-## 1. Crash nas boas-vindas
-- [x] Adicionar um livro à estante pelas boas-vindas quebra o app e ele fecha sozinho
-  - Causa: o React Compiler fazia o app abrir uma tela nula ao tocar em "Buscar meu livro atual". Corrigido em `src/lib/welcome.ts`
-- [ ] Confirmar a correção no Android, com um build novo e o app recém-instalado
+## 1. Lembrete de leitura
+- [ ] Confirmar no Android, por alguns dias, que o lembrete chega todas as vezes (em teste)
+  - Se falhar ou atrasar, pedir a permissão de alarme exato (`SCHEDULE_EXACT_ALARM`, exige um build novo) e orientar a tirar o app da economia de bateria
 
-## 2. Meta do próximo ano
-- [x] Adicionar a opção "Próximo ano" ao criar uma meta
-  - "Este ano" já vai de 01/01 a 31/12, mas no fim de dezembro cria uma meta para um ano que está acabando
-- [x] Nas boas-vindas, sugerir a meta do próximo ano quando for dezembro
+## 2. Botões
+- [ ] Mostrar quando um botão está bloqueado ou carregando
+  - O `Button` (`src/components/ui.tsx`) já aceita `disabled`, mas não muda de aparência
+- [ ] Bloquear os botões durante a ação em todas as telas
+  - Backup, importar, exportar, busca, salvar livro e salvar leitura já bloqueiam
+  - Falta "Salvar meta" (`src/app/meta.tsx`), em que um toque duplo pode criar duas metas; conferir também as outras telas
 
-## 3. Lembrete de leitura
-- [x] Reagendar a cada abertura do app (`src/lib/reminder.ts`)
-  - O Android apaga os alarmes quando força a parada do app, e antes nada os recriava
-- [ ] Confirmar no Android, por alguns dias, que o lembrete chega todas as vezes
-  - Se ainda falhar ou atrasar, pedir a permissão de alarme exato (`SCHEDULE_EXACT_ALARM`, exige um build novo) e orientar a tirar o app da economia de bateria
+## 3. Ajustes rápidos
 
-## 4. Ajustes rápidos
+### Estrelas
+- [ ] Exibir as estrelas restantes de uma nota preenchidas em cinza claro
+  - Exemplo: uma nota 4 de 5 tem 1 estrela cinza no final
+  - No tema escuro, usar um cinza escuro, para a estrela vazia não parecer preenchida
 
-### Estante
-- [x] Exibir em grade por padrão
-- [x] Mostrar as estrelas dos livros lidos no local onde hoje fica a barra de progresso
-- [x] Ordenar livros por quantidade de estrelas
+### Ícones
+- [ ] Trocar os ícones dos botões de "criar" e "adicionar" de acordo com o contexto, deixando o `+` só para registrar leitura
+  - Sugestão: manter o `+` nos botões pequenos ao lado dos campos de gênero e de local
 
-### Estatísticas
-- [x] Mostrar o autor mais lido e incluir na retrospectiva
-- [x] Deixar mais claro o texto da comparação entre anos
-  - Manter o cálculo atual, de 01/01 até o mesmo dia nos dois anos. Comparar com o ano anterior fechado mostraria queda quase o ano todo
+### Hoje
+- [ ] Exibir uma mensagem no card de dias seguidos quando o usuário está na sua maior sequência
+  - O cálculo já existe em `longestStreak` (`src/db/stats-math.ts`)
+  - Sugestão: só a partir de 3 dias, porque no começo toda sequência é a maior
 
-### Todas as páginas
-- [x] Remover os subtítulos das abas, que repetem o conteúdo da página
-  - Em Estatísticas, manter o ano visível: com um só ano de dados, ele só aparece no subtítulo
+## 4. Configurações
+- [ ] Separar as configurações em seções, com um pequeno título e ícone
+  - Tema
+  - Notificações: lembrete diário
+  - Leitura: locais de leitura
+  - Backup e dados: backup, importar do Goodreads, exportar em CSV e dados
+- [ ] Adicionar a configuração de tema claro/escuro
+  - Sugestão: três opções, Sistema (padrão), Claro e Escuro, para não perder o comportamento atual de seguir o celular
 
-## 5. Cadastro e busca de livros
-- [x] Permitir escolher o gênero no cadastro e na edição
-  - Vale para todos os livros: os da Open Library também chegam sem gênero
-- [x] Avisar quando a busca não encontra exatamente o livro, em vez de só listar livros aleatórios
-  - Mostrar "Não achamos exatamente isso", os resultados parecidos abaixo e o cadastro manual em destaque
-  - Não esconder os parecidos: o livro certo pode estar com outro título, como numa tradução
-
-## 6. Meta de um livro pela página Metas
-- [x] Criar a meta de um livro específico em Metas, e não só na tela do livro
-  - A tela da meta já existe; falta escolher o livro
-- [x] Aceitar "ler até a data X", além de páginas por dia e dias para ler
-
-## 7. Itens que mudam o banco
-Fazer juntos, numa migração só, e incluir os campos novos no backup.
-
-- [x] Salvar a propriedade do livro: do usuário, emprestado, de biblioteca ou outra
-- [x] Escolher uma cor para a capa dos livros sem capa
-  - Sugestão: um grupo pré-definido de cores
-- [x] Criar os próprios locais de leitura, ex.: "na piscina", "na casa dos meus pais"
+## 5. Separador de anos na Estante
+- [ ] Mostrar o separador de anos também em "Todos"
+  - Hoje ele só aparece em "Lidos", na ordem "Mais recentes"
+  - Sugestão: "Lendo" e "Quero ler" no topo, e os demais agrupados pelo ano de término
