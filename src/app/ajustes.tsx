@@ -1,4 +1,4 @@
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, StyleSheet } from 'react-native';
 
 import { FormScreen } from '@/components/form';
 import {
@@ -14,6 +14,7 @@ import { db } from '@/db/client';
 import { getCustomLocations } from '@/db/locations';
 import { clearAllData, seedSampleData } from '@/db/seed';
 import { useDbQuery } from '@/db/use-db-query';
+import { appVersionLabel } from '@/lib/app-version';
 import { resetWelcome } from '@/lib/welcome';
 
 /** Endereço também informado no Play Console. */
@@ -89,6 +90,15 @@ export default function SettingsScreen() {
           <Button label="Ver boas-vindas de novo" variant="secondary" onPress={resetWelcome} />
         ) : null}
       </Accordion>
+
+      {/* Dá para selecionar e copiar, para mandar junto ao relatar um problema. */}
+      <Text variant="caption" color="textSecondary" selectable style={styles.version}>
+        {appVersionLabel()}
+      </Text>
     </FormScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  version: { textAlign: 'center' },
+});
